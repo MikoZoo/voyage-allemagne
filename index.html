@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<title>Voyage Allemagne</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f4;color:#12312e}
+header{background:#0f766e;color:#fff;padding:14px 14px 8px}
+header h1{margin:0;font-size:19px}
+header small{opacity:.85}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#0f766e}
+.tab{flex:0 0 auto;min-width:54px;text-align:center;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.15);color:#fff;font-size:12px}
+.tab b{display:block;font-size:16px}
+.tab.on{background:#fff;color:#0f766e}
+.tab.done{opacity:.55}
+main{padding:12px}
+.banner{background:#fef3c7;border-radius:10px;padding:10px;margin-bottom:10px;font-size:14px}
+.card{background:#fff;border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{margin:0 0 8px;font-size:16px}
+.city{display:inline-block;background:#ccfbf1;color:#0f766e;border-radius:20px;padding:2px 10px;font-size:12px;margin-bottom:6px}
+.step{display:flex;gap:8px;padding:8px 0;border-top:1px solid #eef2f1}
+.hr{min-width:46px;font-weight:700;color:#0f766e}
+.st{flex:1}
+.st a{font-size:12px;color:#2563eb;text-decoration:none;margin-right:10px}
+.edit{border:0;background:none;font-size:15px}
+.chk{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef2f1;font-size:15px}
+.chk input{width:22px;height:22px}
+.chk.ok span{text-decoration:line-through;opacity:.5}
+.btn{display:block;width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-size:16px;text-align:center;text-decoration:none}
+.btn.alt{background:#e2e8f0;color:#12312e}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid a{display:block;padding:12px 6px;border-radius:10px;background:#ecfdf5;color:#0f766e;text-align:center;text-decoration:none;font-size:14px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips a{padding:6px 10px;border-radius:20px;background:#f1f5f9;color:#12312e;text-decoration:none;font-size:13px}
+.rappel{background:#e0f2fe;border-radius:10px;padding:10px;font-size:14px;margin-bottom:12px}
+textarea,input.t{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:15px;margin-top:6px}
+textarea{min-height:70px}
+.plan{font-size:13px;color:#475569}
+label.l{font-size:13px;color:#475569;display:block;margin-top:8px}
+</style></head><body>
+<header><h1>Voyage : Stuttgart · Berlin · Bavière</h1><small id="sub"></small></header>
+<div id="tabs"></div>
+<main id="view"></main>
+<script>
+const START=new Date(2027,0,31);
+const J=["dim","lun","mar","mer","jeu","ven","sam"];
+const M=["janv","févr"];
+const mp=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+const rt=(a,b)=>"https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(a)+"&destination="+encodeURIComponent(b);
+const at=q=>"https://www.alltrails.com/explore?q="+encodeURIComponent(q);
+const CK_ROUTE=["Papiers et carte bancaire","Chargeurs et batterie externe","Plein de carburant ou recharge","Boissons et en-cas pour la route"];
+const CK_VILLE=["Vérifier les horaires du jour","Réservations confirmées","Batterie téléphone chargée"];
+const D=[
+{v:"Route",z:"Stuttgart",t:"Champcueil → Stuttgart",s:[["08:00","Départ de Champcueil","Champcueil, France"],["12:30","Pause déjeuner en route",""],["18:00","Arrivée à Stuttgart et installation","Stuttgart"],["20:00","Dîner près du logement","Stuttgart"]],c:CK_ROUTE,r:["Champcueil, France","Stuttgart"]},
+{v:"Stuttgart",t:"Centre-ville",s:[["10:00","Schlossplatz et Königstraße","Schlossplatz Stuttgart"],["14:00","Musée Mercedes-Benz","Mercedes-Benz Museum Stuttgart"],["19:30","Dîner","Stuttgart centre"]]},
+{v:"Stuttgart",t:"Musées et quartiers",s:[["10:00","Musée Porsche","Porsche Museum Stuttgart"],["15:00","Balade et café","Stuttgart"],["19:30","Dîner","Stuttgart"]]},
+{v:"Stuttgart",t:"Journée libre",s:[["10:00","Marché ou visite au choix","Stuttgart"],["19:30","Dîner","Stuttgart"]]},
+{v:"Route",z:"Berlin",t:"Stuttgart → Berlin",s:[["08:30","Départ de Stuttgart","Stuttgart"],["12:30","Pause déjeuner en route",""],["17:30","Arrivée à Berlin","Berlin"],["20:00","Dîner","Berlin"]],c:CK_ROUTE,r:["Stuttgart","Berlin"]},
+{v:"Berlin",t:"Berlin historique",s:[["10:00","Porte de Brandebourg","Brandenburger Tor Berlin"],["12:00","Reichstag","Reichstag Berlin"],["15:00","Mémorial de l'Holocauste","Holocaust Memorial Berlin"],["19:30","Dîner","Berlin Mitte"]]},
+{v:"Berlin",t:"Île aux Musées",s:[["10:00","Museumsinsel","Museumsinsel Berlin"],["14:00","Cathédrale de Berlin","Berliner Dom"],["19:30","Dîner","Berlin"]]},
+{v:"Berlin",t:"Mur et quartiers",s:[["10:00","East Side Gallery","East Side Gallery Berlin"],["14:00","Checkpoint Charlie","Checkpoint Charlie Berlin"],["19:30","Dîner","Kreuzberg Berlin"]]},
+{v:"Berlin",t:"Journée libre",s:[["10:00","Au choix","Berlin"],["19:30","Dîner","Berlin"]]},
+{v:"Berlin",t:"Dernière journée Berlin",s:[["10:00","Quartier de Prenzlauer Berg","Prenzlauer Berg Berlin"],["19:30","Dîner","Berlin"]]},
+{v:"Route",z:"Munich",t:"Berlin → Bavière",s:[["08:30","Départ de Berlin","Berlin"],["12:30","Pause déjeuner (Nuremberg possible)","Nuremberg"],["17:30","Arrivée en Bavière","Munich"],["20:00","Dîner","Munich"]],c:CK_ROUTE,r:["Berlin","Munich"]},
+{v:"Munich",t:"Centre de Munich",s:[["10:00","Marienplatz","Marienplatz Munich"],["12:30","Viktualienmarkt","Viktualienmarkt Munich"],["19:30","Dîner","Munich"]]},
+{v:"Munich",t:"Musées",s:[["10:00","Deutsches Museum","Deutsches Museum Munich"],["15:00","Englischer Garten","Englischer Garten Munich"],["19:30","Dîner","Munich"]]},
+{v:"Bavière",z:"Füssen",t:"Châteaux",s:[["09:00","Château de Neuschwanstein","Schloss Neuschwanstein"],["14:00","Füssen","Füssen"],["19:30","Dîner","Füssen"]]},
+{v:"Bavière",z:"Garmisch-Partenkirchen",t:"Alpes",s:[["10:00","Garmisch-Partenkirchen","Garmisch-Partenkirchen"],["14:00","Zugspitze (selon météo)","Zugspitze"],["19:30","Dîner","Garmisch-Partenkirchen"]]},
+{v:"Bavière",z:"Tegernsee",t:"Lacs et villages",s:[["10:00","Lac de Tegernsee","Tegernsee"],["14:00","Balade","Tegernsee"],["19:30","Dîner","Tegernsee"]]},
+{v:"Bavière",z:"Bavière",t:"Journée libre",s:[["10:00","Au choix","Bavière"],["19:30","Dîner","Bavière"]]},
+{v:"Bavière",z:"Berchtesgaden",t:"Berchtesgaden",s:[["10:00","Excursion au choix","Berchtesgaden"],["19:30","Dîner","Berchtesgaden"]]},
+{v:"Bavière",z:"Bavière",t:"Dernière journée Bavière",s:[["10:00","Au choix","Bavière"],["19:30","Dîner","Bavière"]]},
+{v:"Bavière",z:"Bavière",t:"Journée de réserve",s:[["10:00","Au choix","Bavière"]]},
+{v:"Route",z:"Stuttgart",t:"Bavière → étape retour",s:[["09:00","Départ","Munich"],["12:30","Pause déjeuner",""],["17:30","Étape de nuit","Stuttgart"]],c:CK_ROUTE,r:["Munich","Stuttgart"]},
+{v:"Route",z:"Champcueil, France",t:"Retour à Champcueil",s:[["09:00","Départ","Stuttgart"],["13:00","Pause déjeuner",""],["19:00","Arrivée à Champcueil","Champcueil, France"]],c:CK_ROUTE,r:["Stuttgart","Champcueil, France"]}
+];
+const key="voy-v2";
+let S=JSON.parse(localStorage.getItem(key)||"{}");
+const save=()=>localStorage.setItem(key,JSON.stringify(S));
+function dt(i){const d=new Date(START);d.setDate(d.getDate()+i);return d}
+function lab(d){return J[d.getDay()]+" "+d.getDate()+" "+M[d.getMonth()]}
+let cur=(()=>{const n=new Date();n.setHours(0,0,0,0);const i=Math.round((n-START)/864e5);return i>=0&&i<D.length?i:0})();
+function tabs(){
+ const n=new Date();n.setHours(0,0,0,0);
+ document.getElementById("tabs").innerHTML=D.map((x,i)=>{const d=dt(i);
+  return `<div class="tab ${i==cur?'on':''} ${d<n?'done':''}" onclick="go(${i})">${J[d.getDay()]}<b>${d.getDate()}</b>J${i+1}</div>`}).join("");
+ const t=document.querySelector(".tab.on");if(t)t.scrollIntoView({inline:"center",block:"nearest"});
+}
+function go(i){cur=i;render()}
+function edit(i,k){const s=(S[i]&&S[i].e&&S[i].e[k])||D[i].s[k][1];const v=prompt("Modifier l'étape :",s);if(v){S[i]=S[i]||{};S[i].e=S[i].e||{};S[i].e[k]=v;save();render()}}
+function chk(i,k){S[i]=S[i]||{};S[i].c=S[i].c||{};S[i].c[k]=!S[i].c[k];save();render()}
+function setf(i,f,v){S[i]=S[i]||{};S[i][f]=v;save()}
+function add(i){const v=prompt("Nouvelle étape (heure puis titre) ex : 16:00 Café");if(v){S[i]=S[i]||{};S[i].x=S[i].x||[];S[i].x.push(v);save();render()}}
+function render(){
+ tabs();
+ const d=dt(cur),x=D[cur],st=S[cur]||{};
+ const zone=x.z||x.v;
+ const n=new Date();n.setHours(0,0,0,0);
+ const diff=Math.round((START-n)/864e5);
+ document.getElementById("sub").textContent="31 janv. → 21 févr. · Champcueil · "+D.length+" jours";
+ let h="";
+ if(diff>0)h+=`<div class="banner">Départ dans <b>${diff}</b> jour${diff>1?'s':''}. Programme d'exemple à adapter.</div>`;
+ h+=`<div class="rappel">🔔 Rappel veille 20:00 : « Demain ${x.t}. Vérifie la checklist. »</div>`;
+ h+=`<div class="card"><span class="city">${x.v}</span><h2>Jour ${cur+1} · ${lab(d)}<br><small style="font-weight:400">${x.t}</small></h2>`;
+ h+=x.s.map((s,k)=>{const t=(st.e&&st.e[k])||s[1];const q=s[2];
+  return `<div class="step"><div class="hr">${s[0]}</div><div class="st">${t}<br>${q?`<a href="${mp(q)}" target="_blank">📍 Maps</a>`:""}<a href="${mp('restaurants '+(q||zone))}" target="_blank">🍽 Restos</a></div><button class="edit" onclick="edit(${cur},${k})">✏️</button></div>`}).join("");
+ (st.x||[]).forEach(t=>h+=`<div class="step"><div class="hr">+</div><div class="st">${t}</div></div>`);
+ h+=`<button class="btn alt" onclick="add(${cur})">+ Ajouter une étape</button>`;
+ if(x.r)h+=`<a class="btn" target="_blank" href="${rt(x.r[0],x.r[x.r.length-1])}">🚗 Itinéraire du jour</a>`;
+ h+=`</div>`;
+ h+=`<div class="card"><h2>🔎 Autour : ${zone}</h2><div class="grid">
+<a target="_blank" href="${at(zone)}">🥾 Randos AllTrails</a>
+<a target="_blank" href="${mp('balade randonnée '+zone)}">🌲 Balades Maps</a>
+<a target="_blank" href="${mp('bornes de recharge électrique '+zone)}">⚡ Bornes recharge</a>
+<a target="_blank" href="${mp('station-service Tankstelle '+zone)}">⛽ Essence</a></div>
+<label class="l">Restos par style</label><div class="chips">`+["allemand","italien","pizza","burger","asiatique","végétarien","brasserie bière","boulangerie café","pas cher","gastronomique"].map(s=>`<a target="_blank" href="${mp('restaurant '+s+' '+zone)}">${s}</a>`).join("")+`</div>
+<p class="plan">Dans Maps, utilise les filtres « Ouvert » et « Prix » en haut de l'écran pour garder les restos ouverts et dans ton budget. Les prix de l'essence s'affichent sur certaines fiches.</p></div>`;
+ h+=`<div class="card"><h2>🏨 Infos du jour</h2>
+<label class="l">Hôtel / logement</label><input class="t" value="${(st.h||'').replace(/"/g,'&quot;')}" oninput="setf(${cur},'h',this.value)" placeholder="Nom et adresse">
+<label class="l">Réservations (resto, visites)</label><textarea oninput="setf(${cur},'rs',this.value)" placeholder="Heure, lieu, confirmation...">${st.rs||""}</textarea>
+${st.h?`<a class="btn alt" target="_blank" href="${mp(st.h)}">📍 Aller à l'hôtel</a>`:""}</div>`;
+ const cl=(x.c||CK_VILLE);
+ h+=`<div class="card"><h2>✅ Checklist du jour</h2>`+cl.map((c,k)=>{const o=st.c&&st.c[k];return `<label class="chk ${o?'ok':''}"><input type="checkbox" ${o?'checked':''} onchange="chk(${cur},${k})"><span>${c}</span></label>`}).join("")+`</div>`;
+ h+=`<div class="card"><h2>📝 Notes</h2><textarea oninput="setf(${cur},'n',this.value)" placeholder="Idées, bons plans...">${st.n||""}</textarea></div>`;
+ h+=`<div class="card plan"><b>Plan B :</b> météo ou fermeture ? On adapte avec une activité de secours.</div>`;
+ document.getElementById("view").innerHTML=h;
+}
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>
