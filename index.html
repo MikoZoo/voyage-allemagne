@@ -42,6 +42,12 @@ label.l{font-size:13px;color:#475569;display:block;margin-top:8px}
 .chk label{flex:1;display:flex;align-items:center;gap:10px}
 .step .edit,.chk .edit{padding:4px 6px}
 .cat{font-size:12px;color:#64748b;font-weight:400}
+.pop{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:20px}
+.pop>div{background:#fff;border-radius:14px;padding:16px;max-width:340px;width:100%}
+.frm{display:grid;gap:6px;margin-top:10px}
+.frm input,.frm select{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:15px;background:#fff}
+.rem{font-size:12px;color:#b45309}
+.mini{font-size:12px;padding:6px 10px;border-radius:8px;border:0;background:#e2e8f0;margin-top:8px}
 </style></head><body>
 <header><h1>Voyage : Stuttgart · Berlin · Bavière</h1><small id="sub"></small></header>
 <div id="tabs"></div>
@@ -92,6 +98,7 @@ let S=JSON.parse(localStorage.getItem(key)||"{}");
 const save=()=>localStorage.setItem(key,JSON.stringify(S));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function packInit(){if(!S.pack){S.pack={};for(const k in PACK0)S.pack[k]=PACK0[k].map(t=>({t,ok:false}));save()}}
+function todoInit(){if(!S.todo){S.todo={"🛒 Courses":[],"📌 À faire":[],"💡 Pense-bête":[]};save()}}
 function dayCl(i){S[i]=S[i]||{};if(!S[i].cl){S[i].cl=(D[i].c||CK_VILLE).map(t=>({t,ok:false}));save()}return S[i].cl}
 function dt(i){const d=new Date(START);d.setDate(d.getDate()+i);return d}
 function lab(d){return J[d.getDay()]+" "+d.getDate()+" "+M[d.getMonth()]}
@@ -99,7 +106,7 @@ let cur=(()=>{const n=new Date();n.setHours(0,0,0,0);const i=Math.round((n-START
 function tabs(){
  const n=new Date();n.setHours(0,0,0,0);
  const bar=document.getElementById("tabs");
- bar.innerHTML=`<div class="tab ${cur<0?'on':''}" onclick="go(-1)">🧳<b>Liste</b>valise</div>`+D.map((x,i)=>{const d=dt(i);
+ bar.innerHTML=`<div class="tab ${cur==-1?'on':''}" onclick="go(-1)">🧳<b>Valise</b>liste</div><div class="tab ${cur==-2?'on':''}" onclick="go(-2)">📌<b>Tâches</b>rappels</div>`+D.map((x,i)=>{const d=dt(i);
   return `<div class="tab ${i==cur?'on':''} ${d<n?'done':''}" onclick="go(${i})">${J[d.getDay()]}<b>${d.getDate()}</b>J${i+1}</div>`}).join("");
  const t=bar.querySelector(".tab.on");
  if(t)bar.scrollLeft=t.getBoundingClientRect().left-bar.getBoundingClientRect().left+bar.scrollLeft-bar.clientWidth/2+t.clientWidth/2;
@@ -119,6 +126,19 @@ function padd(ci){const v=prompt("Nouvel élément :");if(v&&v.trim()){S.pack[pk
 function pdel(ci,k){if(confirm("Supprimer cet élément ?")){S.pack[pk(ci)].splice(k,1);save();render(true)}}
 function pcat(){const v=prompt("Nouvelle catégorie :");if(v&&v.trim()&&!S.pack[v.trim()]){S.pack[v.trim()]=[];save();render(true)}}
 function preset(){if(confirm("Tout décocher ?")){for(const c in S.pack)S.pack[c].forEach(x=>x.ok=false);save();render(true)}}
+const tk=li=>Object.keys(S.todo)[li];
+function tadd(li){const t=document.getElementById("tt"+li).value.trim();if(!t)return;const ty=document.getElementById("ty"+li).value;const r=document.getElementById("tr"+li).value;S.todo[tk(li)].push({t,ty,ok:false,rem:r||"",fired:false});save();render(true);checkRem()}
+function tchk(li,k){const o=S.todo[tk(li)][k];o.ok=!o.ok;save();render(true)}
+function tdel(li,k){if(confirm("Supprimer cet élément ?")){S.todo[tk(li)].splice(k,1);save();render(true)}}
+function tlist(){const v=prompt("Nom de la nouvelle liste :");if(v&&v.trim()&&!S.todo[v.trim()]){S.todo[v.trim()]=[];save();render(true)}}
+function tdl(li){if(confirm("Supprimer toute la liste ?")){delete S.todo[tk(li)];save();render(true)}}
+function ics(li,k){const o=S.todo[tk(li)][k];if(!o.rem)return;const d=new Date(o.rem);const f=x=>x.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";const s=o.t.replace(/[,;]/g," ");const txt=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Voyage//FR","BEGIN:VEVENT","UID:"+Date.now()+"@voyage","DTSTAMP:"+f(new Date()),"DTSTART:"+f(d),"DTEND:"+f(new Date(d.getTime()+1800000)),"SUMMARY:"+s,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+s,"TRIGGER:PT0S","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/calendar"}));a.download="rappel.ics";document.body.appendChild(a);a.click();a.remove()}
+function popup(t,l){if(window.Notification&&Notification.permission==="granted"){try{new Notification("Rappel",{body:t})}catch(e){}}const p=document.createElement("div");p.className="pop";p.innerHTML=`<div><b>🔔 ${esc(l)}</b><p>${esc(t)}</p><button class="btn" onclick="this.closest('.pop').remove()">OK</button></div>`;document.body.appendChild(p)}
+function checkRem(){if(!S.todo)return;const now=Date.now();let ch=false;for(const l in S.todo)S.todo[l].forEach(o=>{if(o.rem&&!o.fired&&!o.ok&&new Date(o.rem).getTime()<=now){o.fired=true;ch=true;popup(o.t,l)}});if(ch){save();if(cur==-2)render(true)}}
+function notif(){if(window.Notification)Notification.requestPermission().then(()=>render(true))}
+function pbPrompt(i){const x=D[i],st=S[i]||{};const steps=x.s.map((s,k)=>(st.del&&st.del[k])?"":s[0]+" "+((st.e&&st.e[k])||s[1])).filter(Boolean).join(", ");return "Je suis en voyage en voiture (Champcueil → Stuttgart, Berlin, Bavière). Aujourd'hui : jour "+(i+1)+", "+lab(dt(i))+", à "+(x.z||x.v)+" ("+x.t+"). Programme prévu : "+steps+". Hôtel : "+(st.h||"non précisé")+". Imprévu : "+(st.pb||"à préciser")+". Propose-moi un plan B réaliste pour la journée : 3 options classées avec horaires, adresses, prix approximatifs et durée de trajet depuis l'hôtel. Vérifie les horaires d'ouverture et la météo du jour."}
+function pbAsk(i){window.open("https://www.perplexity.ai/search?q="+encodeURIComponent(pbPrompt(i)),"_blank")}
+function pbCopy(i){const p=pbPrompt(i);if(navigator.clipboard)navigator.clipboard.writeText(p).then(()=>alert("Prompt copié"));else prompt("Copie ce texte :",p)}
 function renderPack(){
  packInit();
  document.getElementById("sub").textContent="Liste de valise";
@@ -130,6 +150,23 @@ function renderPack(){
   h+=`<button class="btn alt" onclick="padd(${ci})">+ Ajouter</button></div>`;
  });
  h+=`<button class="btn alt" onclick="pcat()">+ Nouvelle catégorie</button><button class="btn alt" onclick="preset()">↺ Tout décocher</button>`;
+ document.getElementById("view").innerHTML=h;
+}
+function renderTodo(){
+ todoInit();
+ document.getElementById("sub").textContent="Tâches du quotidien";
+ let h=`<div class="rappel">🔔 Un rappel s'affiche en popup quand l'appli est ouverte à l'heure choisie. Pour une vraie alerte appli fermée, utilise 📅 (ajout au calendrier).</div>`;
+ Object.keys(S.todo).forEach((c,li)=>{
+  const l=S.todo[c],nb=l.filter(x=>x.ty!=="t"&&x.ok).length,tot=l.filter(x=>x.ty!=="t").length;
+  h+=`<div class="card"><h2>${esc(c)} <span class="cat">${nb}/${tot}</span></h2>`;
+  h+=l.map((o,k)=>{const r=o.rem?`<br><small class="rem">🔔 ${new Date(o.rem).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}${o.fired?' · envoyé':''}</small>`:"";
+   const body=o.ty==="t"?`<label><span>• ${esc(o.t)}${r}</span></label>`:`<label><input type="checkbox" ${o.ok?'checked':''} onchange="tchk(${li},${k})"><span>${esc(o.t)}${r}</span></label>`;
+   return `<div class="chk ${o.ok?'ok':''}">${body}${o.rem?`<button class="edit" onclick="ics(${li},${k})">📅</button>`:""}<button class="edit" onclick="tdel(${li},${k})">🗑</button></div>`}).join("");
+  h+=`<div class="frm"><input id="tt${li}" placeholder="Ajouter : lait, appeler l'hôtel..."><select id="ty${li}"><option value="c">☑ Case à cocher</option><option value="t">📝 Texte simple</option></select><input id="tr${li}" type="datetime-local"><button class="btn" onclick="tadd(${li})">+ Ajouter</button></div>`;
+  h+=`<button class="mini" onclick="tdl(${li})">🗑 Supprimer cette liste</button></div>`;
+ });
+ h+=`<button class="btn alt" onclick="tlist()">+ Nouvelle liste</button>`;
+ if(window.Notification&&Notification.permission==="default")h+=`<button class="btn alt" onclick="notif()">🔔 Activer les notifications</button>`;
  document.getElementById("view").innerHTML=h;
 }
 function renderDay(){
@@ -162,15 +199,23 @@ function renderDay(){
 ${st.h?`<a class="btn alt" target="_blank" href="${mp(st.h)}">📍 Aller à l'hôtel</a>`:""}</div>`;
  h+=`<div class="card"><h2>✅ Checklist du jour</h2>`+cl.map((o,k)=>`<div class="chk ${o.ok?'ok':''}"><label><input type="checkbox" ${o.ok?'checked':''} onchange="chk(${cur},${k})"><span>${esc(o.t)}</span></label><button class="edit" onclick="delc(${cur},${k})">🗑</button></div>`).join("")+`<button class="btn alt" onclick="addc(${cur})">+ Ajouter</button></div>`;
  h+=`<div class="card"><h2>📝 Notes</h2><textarea oninput="setf(${cur},'n',this.value)" placeholder="Idées, bons plans...">${st.n||""}</textarea></div>`;
- h+=`<div class="card plan"><b>Plan B :</b> météo ou fermeture ? On adapte avec une activité de secours.</div>`;
+ h+=`<div class="card"><h2>🔁 Plan B</h2>
+<label class="l">Qu'est-ce qui change ? (pluie, fermé, fatigue, budget...)</label>
+<textarea oninput="setf(${cur},'pb',this.value)" placeholder="Ex : il pleut, le musée est fermé, on veut rester au chaud">${esc(st.pb||"")}</textarea>
+<button class="btn" onclick="pbAsk(${cur})">✨ Proposer un Plan B (Perplexity)</button>
+<button class="btn alt" onclick="pbCopy(${cur})">📋 Copier le prompt</button>
+<label class="l">Idées rapides autour de ${zone}</label><div class="chips">`+["musée","thermes spa","cinéma","centre commercial","café","escape game","piscine couverte","brasserie"].map(s=>`<a target="_blank" href="${mp(s+' '+zone)}">${s}</a>`).join("")+`</div>
+<p class="plan">Le bouton envoie à Perplexity ton programme du jour, ton hôtel et ce que tu as écrit ci-dessus.</p></div>`;
  document.getElementById("view").innerHTML=h;
 }
 function render(keep){
  const y=keep?window.scrollY:0;
  tabs();
- if(cur<0)renderPack();else renderDay();
+ if(cur==-1)renderPack();else if(cur==-2)renderTodo();else renderDay();
  window.scrollTo(0,y);
 }
 render();
+checkRem();
+setInterval(checkRem,30000);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
