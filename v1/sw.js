@@ -1,5 +1,5 @@
-const C="vp1-v0.5";
-const A=["./","./index.html","./style.css","./i18n.js","./app.js","./plan.js","./lists.js","./sync.js","./tix.js","./exp.js","./map.js","./journal.js","./export.js","./sys.js","./manifest.json","../icon.svg"];
+const C="vp1-v0.6";
+const A=["./","./index.html","./style.css","./i18n.js","./app.js","./plan.js","./lists.js","./sync.js","./tix.js","./exp.js","./map.js","./journal.js","./export.js","./ver.js","./ai.js","./wx.js","./legal.js","./sys.js","./manifest.json","../icon.svg"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>c.add(new Request(u,{cache:"reload"})).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("vp1-")&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);if(u.origin!==location.origin)return;
