@@ -1,4 +1,4 @@
-/* Voyage 0.3 - synchronisation entre téléphones (Firebase Realtime Database). Langue, devise et navigation ne sont jamais synchronisées. */
+/* Voyage 0.4 - synchronisation entre téléphones (Firebase Realtime Database). Langue, devise et navigation ne sont jamais synchronisées. */
 addStrings({
 fr:{sy_t:"Synchronisation",sy_off:"Désactivée",sy_on:"Connectée",sy_conn:"Connexion…",sy_offline:"Hors ligne",sy_denied:"Accès refusé par la base",sy_note:"Programme, listes, réservations et billets sont partagés en direct entre vos téléphones. Votre langue, votre devise d'affichage et votre navigation restent propres à chaque téléphone.",sy_create:"Créer la synchro",sy_url:"Adresse de la base Firebase",sy_invite:"Inviter un téléphone",sy_join:"Rejoindre avec un lien d'invitation",sy_join_ph:"Collez le lien reçu",sy_join_b:"Rejoindre",sy_stop:"Désactiver sur ce téléphone",sy_copied:"Lien copié : envoyez-le en privé",sy_bad:"Adresse ou lien invalide.",sy_stop_q:"Désactiver la synchro sur ce téléphone ? Vos données restent ici.",sy_join_q:"Rejoindre la synchronisation ? En cas de différence, les données de l'autre téléphone sont prioritaires.",sy_rules:"Règles à publier dans Firebase (onglet Règles)"},
 en:{sy_t:"Sync",sy_off:"Off",sy_on:"Connected",sy_conn:"Connecting…",sy_offline:"Offline",sy_denied:"Access denied by the database",sy_note:"Itinerary, lists, bookings and tickets are shared live between your phones. Your language, display currency and navigation stay on each phone.",sy_create:"Create sync",sy_url:"Firebase database address",sy_invite:"Invite a phone",sy_join:"Join with an invitation link",sy_join_ph:"Paste the link you received",sy_join_b:"Join",sy_stop:"Turn off on this phone",sy_copied:"Link copied: send it privately",sy_bad:"Invalid address or link.",sy_stop_q:"Turn off sync on this phone? Your data stays here.",sy_join_q:"Join the sync? If data differs, the other phone's data wins.",sy_rules:"Rules to publish in Firebase (Rules tab)"}});
@@ -12,16 +12,17 @@ async function ckey(){const e=new TextEncoder(),m=await crypto.subtle.importKey(
 async function encB(u8){const k=await ckey(),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,u8));return b64(iv)+"."+b64(ct)}
 async function decB(s){const p=s.split("."),k=await ckey();return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(p[0])},k,ub64(p[1])))}
 function stat(k){SY.st=k;const e=$("sy-st");if(e)e.textContent=t(k)}
-function units(){const u={};ST.trips.forEach(tr=>{const{days,res,pack,todo,tix,...m}=tr;u["m_"+tr.id]=m;tr.days.forEach((d,i)=>u["d_"+tr.id+"_"+i]=d);if(tr.res)u["r_"+tr.id]=tr.res;if(tr.pack)u["p_"+tr.id]=tr.pack;if(tr.todo)u["k_"+tr.id]=tr.todo;if(tr.tix)u["t_"+tr.id]=tr.tix});ST.dead.forEach(id=>u["m_"+id]={del:1});return u}
+const UP={r:"res",p:"pack",k:"todo",t:"tix",e:"exp",b:"bud"};
+function units(){const u={},ex=Object.values(UP).concat(["days"]);ST.trips.forEach(tr=>{const m={};for(const k in tr)if(!ex.includes(k))m[k]=tr[k];u["m_"+tr.id]=m;tr.days.forEach((d,i)=>u["d_"+tr.id+"_"+i]=d);for(const c in UP)if(tr[UP[c]])u[c+"_"+tr.id]=tr[UP[c]]});ST.dead.forEach(id=>u["m_"+id]={del:1});return u}
 function syncDirty(){if(!SY.on)return;const u=units();for(const k in u){const v=JSON.stringify(u[k]);if(SYN[k]!==v){if(PEND[k]!==v)PTS[k]=Date.now();PEND[k]=v}}if(SY.ready)schedule()}
 HK.save.push(syncDirty);
 function schedule(){if(PT)return;PT=setTimeout(()=>{PT=null;flush()},500)}
 async function flush(){if(!SY.ready||!navigator.onLine)return;for(const k of Object.keys(PEND)){const v=PEND[k],ts=Math.max(PTS[k]||0,(TSY[k]||0)+1);try{const r=await fetch(SY.root+"/"+k+".json",{method:"PUT",body:JSON.stringify({ts,v})});if(!r.ok)throw 0;if(PEND[k]===v)delete PEND[k];SYN[k]=v;TSY[k]=ts;LS.set("sy-ts",TSY)}catch(e){stat("sy_offline");return}}if(typeof tixSync==="function")tixSync()}
 function applyR(k,o){if(!o||typeof o.v!=="string"||typeof o.ts!=="number")return false;if((TSY[k]||0)>=o.ts)return false;if(PEND[k]&&(PTS[k]||0)>=o.ts)return false;
  let u;try{u=JSON.parse(o.v)}catch(e){return false}
- const m=k.match(/^([mdrpkt])_(t[a-z0-9]+)(?:_(\d+))?$/);if(!m)return false;const ty=m[1],id=m[2],ix=m[3];let tr=ST.trips.find(x=>x.id===id);
+ const m=k.match(/^([a-z])_(t[a-z0-9]+)(?:_(\d+))?$/);if(!m)return false;const ty=m[1],id=m[2],ix=m[3];let tr=ST.trips.find(x=>x.id===id);
  if(ty==="m"){if(u&&u.del){ST.trips=ST.trips.filter(x=>x.id!==id);if(!ST.dead.includes(id))ST.dead.push(id)}else if(!ST.dead.includes(id)){if(!tr){tr=Object.assign({days:[]},u);ST.trips.push(tr)}else Object.assign(tr,u);adjust(tr)}}
- else{if(!tr)return false;if(ty==="d"){adjust(tr);tr.days[+ix]=u}else if(ty==="r")tr.res=u;else if(ty==="p")tr.pack=u;else if(ty==="k")tr.todo=u;else tr.tix=u}
+ else{if(!tr)return false;if(ty==="d"){adjust(tr);tr.days[+ix]=u}else if(UP[ty])tr[UP[ty]]=u;else return false}
  SYN[k]=o.v;delete PEND[k];TSY[k]=o.ts;LS.set("sy-ts",TSY);return true}
 function afterRemote(){const a=document.activeElement;if((a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||$("sheet").classList.contains("on")){REND=true;return}render()}
 document.addEventListener("focusout",()=>{if(REND)setTimeout(()=>{if(REND&&!$("sheet").classList.contains("on")){REND=false;render()}},400)});
