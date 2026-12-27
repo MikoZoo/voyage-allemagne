@@ -43,6 +43,15 @@ main{padding:12px;touch-action:pan-y;overflow-wrap:anywhere}
 .pill.plus{border-style:dashed;color:#64748b}
 .altbar{background:#eef0ff;border-radius:10px;padding:9px 11px;font-size:13px;color:#312e81;margin:6px 0}
 .altbar .ab{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cmp{background:#fafbfc;border:1px solid #e6ebea;border-radius:10px;padding:8px 10px;margin:8px 0}
+.cmp summary{font-size:12px;font-weight:700;color:#475569;cursor:pointer}
+.cr{font-size:12px;color:#64748b;padding:2px 0}
+.cr.del{color:#b91c1c;text-decoration:line-through}
+.cr.mod{color:#b45309}
+.cs{font-size:12px;color:#64748b;margin-top:6px}
+.bd{font-size:10px;padding:1px 6px;border-radius:20px;margin-left:6px;vertical-align:1px;font-weight:600}
+.bd.n{background:#e0e7ff;color:#3730a3}
+.bd.m{background:#fef3c7;color:#92400e}
 .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
 .dn{font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.04em}
 .dt{font-size:18px;font-weight:700;margin-top:2px}
@@ -63,7 +72,7 @@ main{padding:12px;touch-action:pan-y;overflow-wrap:anywhere}
 .tx{flex:1;min-width:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .stp.ok .tx>div:first-child{text-decoration:line-through;opacity:.5}
 .tm{color:#0f766e}
-.nt{font-size:13px;color:#64748b;margin-top:2px}
+.nt{font-size:13px;color:#64748b;margin-top:2px;white-space:pre-line}
 .lk{margin-top:3px}
 .lk a{font-size:12px;color:#0f766e;text-decoration:none;margin-right:12px;font-weight:600}
 .edit{border:0;background:none;font-size:14px;opacity:.4;padding:4px}
@@ -72,6 +81,10 @@ main{padding:12px;touch-action:pan-y;overflow-wrap:anywhere}
 .chk.ok span{text-decoration:line-through;opacity:.5}
 .btn{display:block;width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-size:16px;text-align:center;text-decoration:none}
 .btn.alt{background:#eaefee;color:#0f172a}
+.btn.busy{background:#4f46e5;color:#fff;animation:pul 1.3s ease-in-out infinite}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:rot .8s linear infinite;margin-right:8px;vertical-align:-2px}
+@keyframes rot{to{transform:rotate(360deg)}}
+@keyframes pul{50%{opacity:.7}}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grid a{display:block;padding:11px 6px;border-radius:10px;background:#eaefee;color:#0f172a;text-align:center;text-decoration:none;font-size:14px;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -96,8 +109,8 @@ label.l{font-size:13px;color:#64748b;display:block;margin-top:8px}
 <div id="tabs"></div>
 <main id="view"></main>
 <script>
-const APP_V="2026-12-27-b";
-let D=[],META={},START=new Date(2027,0,31),LM={},DG=null,LPT=null,TCH=false,REND=false;
+const APP_V="2026-12-27-c";
+let D=[],META={},START=new Date(2027,0,31),LM={},DG=null,LPT=null,TCH=false,REND=false,AIB=null;
 const WXC={};
 let SYNC={on:false,ready:false,status:"",root:"",code:"",url:"",es:null},SYN={},PEND={},PTS={},PT=null;
 let TS={};try{TS=JSON.parse(localStorage.getItem("voy-sync-ts")||"{}")}catch(e){}
@@ -107,6 +120,17 @@ const M=["janv","févr","mars","avr","mai","juin","juil","août","sept","oct","n
 const mp=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 const rt=(a,b)=>"https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(a)+"&destination="+encodeURIComponent(b);
 const at=q=>"https://www.alltrails.com/explore?q="+encodeURIComponent(q);
+function navPref(){return localStorage.getItem("voy-nav")||"maps"}
+function navName(){return({maps:"Maps",waze:"Waze",apple:"Plans"})[navPref()]||"Maps"}
+function navPlace(q){const e=encodeURIComponent(q),p=navPref();if(p==="waze")return"https://waze.com/ul?q="+e+"&navigate=yes";if(p==="apple")return"https://maps.apple.com/?q="+e;return mp(q)}
+function navRoute(a,b){const p=navPref();if(p==="waze")return"https://waze.com/ul?q="+encodeURIComponent(b)+"&navigate=yes";if(p==="apple")return"https://maps.apple.com/?saddr="+encodeURIComponent(a)+"&daddr="+encodeURIComponent(b)+"&dirflg=d";return rt(a,b)}
+function openNav(){
+ const old=document.getElementById("navpop");if(old)old.remove();
+ const selN=navPref();const o=[["maps","Google Maps"],["waze","Waze"],["apple","Plans (Apple)"]];
+ const p=document.createElement("div");p.className="pop";p.id="navpop";
+ p.innerHTML=`<div><b>Navigation par défaut</b><p class="plan">Utilisée pour les boutons Itinéraire et pour le lien vers chaque lieu. Les recherches (restos, balades, essence) restent sur Google Maps.</p>${o.map(a=>`<button class="btn ${a[0]===selN?"":"alt"}" onclick="setNav('${a[0]}')">${a[1]}${a[0]===selN?" ✓":""}</button>`).join("")}<button class="btn alt" onclick="document.getElementById('navpop').remove()">Fermer</button></div>`;
+ document.body.appendChild(p)}
+function setNav(v){localStorage.setItem("voy-nav",v);const p=document.getElementById("navpop");if(p)p.remove();toast("Navigation : "+navName());render(true)}
 const CK_ROUTE=["Papiers et carte bancaire","Chargeurs et batterie externe","Plein de carburant ou recharge","Boissons et en-cas pour la route"];
 const CK_VILLE=["Vérifier les horaires du jour","Réservations confirmées","Batterie téléphone chargée"];
 const key="voy-v3";
@@ -126,6 +150,7 @@ const kk=s=>s[0]+"|"+s[1];
 const uid=()=>"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const norm=s=>String(s||"").split(",")[0].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/^koln$/,"cologne").replace(/^munchen$/,"munich");
+const nz=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 function fmt(m){return m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+String(m%60).padStart(2,"0"):"")}
 function secsOf(x){const a=[];x.s.forEach(s=>{const c=s[4]||"";if(!a.length||a[a.length-1]!==c)a.push(c)});return a}
 function setLM(a,b,l){LM[norm(a)+">"+norm(b)]=l;LM[norm(b)+">"+norm(a)]=l}
@@ -142,7 +167,7 @@ function toast(t){const p=document.createElement("div");p.className="toast";p.te
 async function loadData(auto){try{const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();let ov=null;try{ov=JSON.parse(localStorage.getItem("voy-data")).version}catch(e){}localStorage.setItem("voy-data",JSON.stringify(j));applyData(j);if(auto&&ov!==null&&ov!==j.version)toast("Programme mis à jour");return true}catch(e){return false}}
 function slot(){const n=new Date(),h=n.getHours();return n.toDateString()+(h>=19?"S":h>=12?"M":"N")}
 function autoCheck(){if(DG)return;const s=slot();if(S.slot!==s){loadData(true).then(ok=>{if(ok){S.slot=s;save();if(cur>=D.length)cur=0;const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))render(true)}})}}
-function canAuto(){const a=document.activeElement;if(DG||document.querySelector(".pop")||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=="checkbox"))return false;const t=+localStorage.getItem("voy-upt")||0;return Date.now()-t>120000}
+function canAuto(){const a=document.activeElement;if(DG||AIB||document.querySelector(".pop")||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=="checkbox"))return false;const t=+localStorage.getItem("voy-upt")||0;return Date.now()-t>120000}
 async function appUpdate(manual){
  if(!manual&&!canAuto())return;
  try{
@@ -161,7 +186,7 @@ function openMenu(){
  if(document.getElementById("menu")){closeMenu();return}
  const c=syncCfg();const on=c.url&&c.code;
  const m=document.createElement("div");m.className="mn";m.id="menu";m.onclick=e=>{if(e.target===m)closeMenu()};
- m.innerHTML=`<div><button class="mi" onclick="closeMenu();openSync()"><span>Synchronisation</span><small>${on?esc(SYNC.status||"inactive"):"désactivée"}</small></button><button class="mi" onclick="closeMenu();aiSettings()"><span>Réglages IA</span><small>${aiCfg().key?"clé enregistrée":"à configurer"}</small></button><button class="mi" onclick="closeMenu();appUpdate(true)"><span>Mettre à jour l'application</span><small>${APP_V}</small></button>${on?`<button class="mi" onclick="closeMenu();syncInvite()"><span>Copier le lien de synchro</span><small></small></button>`:""}</div>`;
+ m.innerHTML=`<div><button class="mi" onclick="closeMenu();openSync()"><span>Synchronisation</span><small>${on?esc(SYNC.status||"inactive"):"désactivée"}</small></button><button class="mi" onclick="closeMenu();aiSettings()"><span>Réglages IA</span><small>${aiCfg().key?"clé enregistrée":"à configurer"}</small></button><button class="mi" onclick="closeMenu();openNav()"><span>Navigation par défaut</span><small>${esc(navName())}</small></button><button class="mi" onclick="closeMenu();appUpdate(true)"><span>Mettre à jour l'application</span><small>${APP_V}</small></button>${on?`<button class="mi" onclick="closeMenu();syncInvite()"><span>Copier le lien de synchro</span><small></small></button>`:""}</div>`;
  document.body.appendChild(m)}
 const b64=u=>btoa(String.fromCharCode(...u));
 const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -253,6 +278,16 @@ function items(i){const a=curAlt(i);return a?a.items:getPlan(i)}
 function mutItems(i){const a=curAlt(i);return a?a.items:mut(i)}
 function progOf(l){let d=0;l.forEach(o=>{if(o.ok)d++});return[d,l.length]}
 function prog(i){return progOf(getPlan(i))}
+function stOf(o,oldL){const k=nz(o.t);if(oldL.some(p=>nz(p.t)===k))return"kept";if(o.q&&oldL.some(p=>p.q&&nz(p.q)===nz(o.q)))return"mod";return"new"}
+function diffPlans(oldL,newL){
+ const rows=oldL.map(o=>({o,s:stOf(o,newL)=="kept"?"kept":(stOf(o,newL)=="mod"?"mod":"del")}));
+ const added=newL.filter(o=>stOf(o,oldL)==="new");
+ return{rows,added}}
+function cmpHtml(title,oldL,newL){
+ const df=diffPlans(oldL,newL);
+ const nd=df.rows.filter(r=>r.s==="del").length,nm=df.rows.filter(r=>r.s==="mod").length;
+ const sym={kept:"•",del:"✕",mod:"✎"};
+ return `<details class="cmp" open><summary>${esc(title)} · ${nd} retiré${nd>1?'s':''} · ${nm} modifié${nm>1?'s':''} · ${df.added.length} ajouté${df.added.length>1?'s':''}</summary>${df.rows.map(r=>`<div class="cr ${r.s}">${sym[r.s]} ${r.o.time?esc(r.o.time)+" ":""}${esc(r.o.t)}</div>`).join("")}${df.added.length?`<div class="cs">Ajouté : ${df.added.map(o=>esc(o.t)).join(" · ")}</div>`:""}</details>`}
 function tabs(){
  const n=new Date();n.setHours(0,0,0,0);
  const bar=document.getElementById("tabs");
@@ -270,7 +305,23 @@ function go(i){cur=i;render()}
 function setf(i,f,v){S[i]=S[i]||{};S[i][f]=v;save()}
 function setr(i,f,v){setf(i,f,v);render(true)}
 function ftoggle(i,k){const l=mutItems(i);if(l[k]){l[k].ok=!l[k].ok;save();render(true)}}
-function fedit(i,k){const l=mutItems(i);if(!l[k])return;const v=prompt("Modifier l'étape :",l[k].t);if(v&&v.trim()){l[k].t=v.trim();save();render(true)}}
+function fedit(i,k){
+ const it=items(i)[k];if(!it)return;
+ const old=document.getElementById("edpop");if(old)old.remove();
+ const p=document.createElement("div");p.className="pop";p.id="edpop";
+ p.innerHTML=`<div style="max-height:88vh;overflow:auto"><b>Modifier l'activité</b>
+<label class="l">Titre de l'activité</label><input class="t" id="ed1" value="${esc(it.t)}">
+<label class="l">Heure (facultatif)</label><input class="t" id="ed2" type="time" value="${esc(it.time||"")}">
+<label class="l">Détails et choses à faire</label><textarea id="ed3" placeholder="Une idée ou une tâche par ligne">${esc(it.note||"")}</textarea>
+<label class="l">Lieu pour la navigation</label><input class="t" id="ed4" value="${esc(it.q||"")}" placeholder="Nom du lieu, ville">
+<label class="l">Ville (regroupe les étapes)</label><input class="t" id="ed5" value="${esc(it.c||"")}">
+<button class="btn" onclick="fsave(${i},${k})">Enregistrer</button><button class="btn alt" onclick="document.getElementById('edpop').remove()">Annuler</button></div>`;
+ document.body.appendChild(p)}
+function fsave(i,k){
+ const l=mutItems(i);const it=l[k];if(!it)return;
+ const t=document.getElementById("ed1").value.trim();if(!t){alert("Le titre est obligatoire.");return}
+ it.t=t;it.time=document.getElementById("ed2").value||"";it.note=document.getElementById("ed3").value;it.q=document.getElementById("ed4").value.trim();it.c=document.getElementById("ed5").value.trim();
+ save();const p=document.getElementById("edpop");if(p)p.remove();render(true)}
 function fdel(i,k){if(!confirm("Supprimer cette étape ?"))return;const l=mutItems(i);if(l[k]){l.splice(k,1);save();render(true)}}
 function fadd(i){const v=prompt("Nouvelle étape (ex : 16:00 Café)");if(!v||!v.trim())return;const m=v.trim().match(/^(\d{1,2}[:h]\d{2})\s+(.+)$/);const l=mutItems(i);l.push({id:uid(),time:m?m[1].replace("h",":"):"",t:m?m[2]:v.trim(),q:"",note:"",c:l.length?l[l.length-1].c:"",ok:false});save();render(true)}
 function freset(i){if(confirm("Revenir au programme d'origine pour ce jour ? Vos modifications du plan principal seront perdues.")){if(S[i]){delete S[i].plan;delete S[i].undo}save();render(true)}}
@@ -394,32 +445,38 @@ async function aiCall(prompt,cfg,say){
   }
  }
  throw err}
+function refreshAiBtn(){if(!AIB||cur<0)return;["alt","main"].forEach(m=>{const b=document.getElementById("aib-"+m);if(!b)return;b.disabled=true;b.classList.add("busy");b.innerHTML=(AIB.mode===m)?'<span class="spin"></span>'+esc(AIB.txt):esc(b.dataset.l||"")})}
+function aiBtn(i,mode,label,cls){const busy=AIB&&AIB.i===i;const on=busy&&AIB.mode===mode;return `<button id="aib-${mode}" data-l="${esc(label)}" class="btn ${cls} ${busy?'busy':''}" ${busy?'disabled':''} onclick="aiRun(${i},'${mode}')">${on?'<span class="spin"></span>'+esc(AIB.txt):esc(label)}</button>`}
 async function aiRun(i,mode){
+ if(AIB)return;
  const cfg=aiCfg();if(!cfg.key){aiSettings();return}
- const st=document.getElementById("aist");const say=t=>{if(st)st.textContent=t};
  const ask=((S[i]&&S[i].ask)||"").trim();
  if(!ask&&!confirm("Aucune consigne écrite : l'IA va proposer un plan B général. Continuer ?"))return;
- say("L'IA réfléchit…");
- const base=mode==="main"?getPlan(i):items(i);
- const cb=document.getElementById("aiwx");let wx=null;if(!cb||cb.checked)wx=await getWeather(i);
- const x=D[i],s2=S[i]||{},prev=i>0?(S[i-1]||{}):{};
- const pr=`Tu es l'assistant de voyage de Mike : road trip en voiture du 31 janvier au 20 février 2027 (Champcueil, Stuttgart, lac de Constance, Füssen, Oberammergau, Alpes, Berchtesgaden, Munich, Cologne, Berlin, Potsdam, retour).
+ AIB={i,mode,txt:"L'IA réfléchit…"};refreshAiBtn();
+ const say=t=>{if(AIB){AIB.txt=t;refreshAiBtn()}const st=document.getElementById("aist");if(st)st.textContent=t};
+ try{
+  const base=mode==="main"?getPlan(i):items(i);
+  const cb=document.getElementById("aiwx");let wx=null;if(!cb||cb.checked)wx=await getWeather(i);
+  const x=D[i],s2=S[i]||{},prev=i>0?(S[i-1]||{}):{};
+  const pr=`Tu es l'assistant de voyage de Mike : road trip en voiture du 31 janvier au 20 février 2027 (Champcueil, Stuttgart, lac de Constance, Füssen, Oberammergau, Alpes, Berchtesgaden, Munich, Cologne, Berlin, Potsdam, retour).
 Jour ${i+1} : ${lab(dt(i))} — ${x.t}.
 Nuit : ${x.n||"?"}${s2.h?" ("+s2.h+")":""}. ${s2.hi?"Arrivée max à l'hôtel : "+s2.hi+". ":""}${prev.ho?"Départ de l'hôtel précédent avant "+prev.ho+". ":""}
 Météo : ${wx||"non disponible (trop tôt ou hors zone)"}.
 Programme actuel (JSON) : ${JSON.stringify(base.map(o=>({time:o.time,t:o.t,c:o.c,note:o.note})))}
 Demande de Mike : ${ask||"propose un plan B réaliste pour la journée"}
-Règles : respecte strictement ce que Mike ne peut pas faire ; garde les lieux déjà prévus tant que rien ne l'empêche ; propose uniquement des lieux réels et accessibles en février ; ordonne les étapes pour limiter les trajets ; 3 à 12 étapes ; textes courts en français ; lm = temps de trajet estimé en minutes depuis l'étape précédente quand la ville change, sinon null ; q = recherche Google Maps (nom du lieu + ville).
+Règles : respecte strictement ce que Mike ne peut pas faire ; garde les lieux déjà prévus avec exactement le même titre tant que rien ne l'empêche ; propose uniquement des lieux réels et accessibles en février ; ordonne les étapes pour limiter les trajets ; 3 à 12 étapes ; textes courts en français ; lm = temps de trajet estimé en minutes depuis l'étape précédente quand la ville change, sinon null ; q = recherche Google Maps (nom du lieu + ville).
 Réponds UNIQUEMENT par un objet JSON : {"name":"nom court de la variante","summary":"2 phrases : ce qui change et pourquoi","items":[{"time":"","t":"","c":"","q":"","note":"","lm":null}]}`;
- try{
   const res=await aiCall(pr,cfg,say);
   const arr=(res.items||[]).filter(o=>o&&o.t).map(o=>({id:uid(),time:String(o.time||""),t:String(o.t),q:String(o.q||""),note:String(o.note||""),c:String(o.c||""),lm:typeof o.lm==="number"?o.lm:null,ok:false}));
   if(!arr.length)throw new Error("Réponse vide de l'IA");
   S[i]=S[i]||{};
   if(mode==="main"){S[i].undo=JSON.parse(JSON.stringify(getPlan(i)));S[i].plan=arr;S[i].av=null;toast("Plan principal modifié (annulation possible)")}
   else{const a={id:"a"+Date.now().toString(36),name:String(res.name||"Variante IA").slice(0,24),summary:String(res.summary||""),items:arr};S[i].alts=S[i].alts||[];S[i].alts.push(a);S[i].av=a.id;toast("Variante créée")}
-  save();render(true);
- }catch(e){say("Échec : "+e.message)}
+  AIB=null;save();render(true);
+ }catch(e){
+  AIB=null;if(cur===i)render(true);
+  const st=document.getElementById("aist");if(st)st.textContent="Échec : "+e.message;
+  toast("L'IA a échoué : "+String(e.message).slice(0,90))}
 }
 function pbPrompt(i){const x=D[i],st=S[i]||{};const steps=items(i).map(s=>s.t).join(", ");return "Je suis en voyage en voiture (Champcueil → Stuttgart, Bavière, Munich, Cologne, Berlin). Aujourd'hui : jour "+(i+1)+", "+lab(dt(i))+", "+(x.z||x.v)+" ("+x.t+"). Programme prévu : "+steps+". Hôtel : "+(st.h||"non précisé")+". Imprévu : "+(st.ask||"à préciser")+". Propose-moi un plan B réaliste pour la journée : 3 options classées avec horaires, adresses, prix approximatifs et durée de trajet depuis l'hôtel. Vérifie les horaires d'ouverture et la météo du jour."}
 function pbAsk(i){window.open("https://www.perplexity.ai/search?q="+encodeURIComponent(pbPrompt(i)),"_blank")}
@@ -453,7 +510,7 @@ function renderTodo(){
  if(window.Notification&&Notification.permission==="default")h+=`<button class="btn alt" onclick="notif()">Activer les notifications</button>`;
  document.getElementById("view").innerHTML=h;
 }
-function legHtml(a,b,lm){if(!a||!b||norm(a)===norm(b)||/tape/i.test(a+" "+b))return "";const l=(typeof lm==="number")?[lm,"i"]:LM[norm(a)+">"+norm(b)];const lk=`<a target="_blank" href="${rt(a,b)}">Itinéraire</a>`;if(!l)return `<div class="leg"><span>🚗 Trajet</span>${lk}</div>`;const f=l[1]==="f";return `<div class="leg"><span>🚗 ${f?"":"≈ "}${fmt(l[0])}</span><span class="tag ${f?'tf':'te'}">${f?"fichier":(l[1]==="i"?"estimé IA":"estimé")}</span>${lk}</div>`}
+function legHtml(a,b,lm){if(!a||!b||norm(a)===norm(b)||/tape/i.test(a+" "+b))return "";const l=(typeof lm==="number")?[lm,"i"]:LM[norm(a)+">"+norm(b)];const lk=`<a target="_blank" href="${navRoute(a,b)}">Itinéraire</a>`;if(!l)return `<div class="leg"><span>🚗 Trajet</span>${lk}</div>`;const f=l[1]==="f";return `<div class="leg"><span>🚗 ${f?"":"≈ "}${fmt(l[0])}</span><span class="tag ${f?'tf':'te'}">${f?"fichier":(l[1]==="i"?"estimé IA":"estimé")}</span>${lk}</div>`}
 function renderDay(){
  const cl=dayCl(cur);
  const d=dt(cur),x=D[cur],st=S[cur]||{};
@@ -461,6 +518,7 @@ function renderDay(){
  const zone=x.z||x.v;
  const alt=curAlt(cur);
  const list=items(cur);
+ const mainL=getPlan(cur);
  const n=new Date();n.setHours(0,0,0,0);
  const diff=Math.round((START-n)/864e5);
  const last=dt(D.length-1);
@@ -478,7 +536,8 @@ function renderDay(){
  h+=`<div class="vars"><button class="pill ${!alt?'on':''}" onclick="setav(${cur},null)">Principal</button>`+(st.alts||[]).map(a=>`<button class="pill alt ${alt&&alt.id===a.id?'on':''}" onclick="setav(${cur},'${a.id}')">${esc(a.name)}</button>`).join("")+`<button class="pill plus" onclick="focusAI()">+ IA</button></div>`;
  const p=progOf(list);
  h+=`<div class="card ${alt?'alt':''}"><div class="dh"><div><div class="dn">Jour ${cur+1} · ${lab(d)}</div><div class="dt">${esc(x.t)}</div></div><div class="pg">${p[0]}/${p[1]}</div></div>`;
- if(alt)h+=`<div class="altbar"><b>Variante IA : ${esc(alt.name)}</b>${alt.summary?`<div>${esc(alt.summary)}</div>`:""}<div class="ab"><button class="mini" onclick="promote(${cur})">Utiliser comme plan principal</button><button class="mini" onclick="delalt(${cur})">Supprimer</button></div></div>`;
+ if(alt){h+=`<div class="altbar"><b>Variante IA : ${esc(alt.name)}</b>${alt.summary?`<div>${esc(alt.summary)}</div>`:""}<div class="ab"><button class="mini" onclick="promote(${cur})">Utiliser comme plan principal</button><button class="mini" onclick="delalt(${cur})">Supprimer</button></div></div>`;h+=cmpHtml("Plan principal (réduit)",mainL,alt.items)}
+ else if(st.undo){h+=cmpHtml("Avant la modification IA (réduit)",st.undo,mainL)}
  if(x.l0||x.l)h+=`<p class="plan" style="margin:4px 0 0">Temps de route : « fichier » = indiqué dans votre fichier, « estimé » = estimation de l'appli (le bouton Itinéraire donne le temps exact).</p>`;
  let lastC=null,si=-1;
  list.forEach((it,k)=>{const c=it.c||"";
@@ -486,10 +545,12 @@ function renderDay(){
    if(si===0){const o=x.r?x.r[0]:(cur>0?D[cur-1].n:"");h+=legHtml(o,c||zone,it.lm)}else h+=legHtml(lastC,c,it.lm);
    if(c)h+=`<div class="sec">${esc(c)}</div>`;
    lastC=c}
-  h+=`<div class="stp ${it.ok?'ok':''}" data-k="${k}"><input type="checkbox" ${it.ok?'checked':''} onchange="ftoggle(${cur},${k})"><div class="tx"><div>${it.time?`<b class="tm">${esc(it.time)}</b> `:""}${esc(it.t)}</div>${it.note?`<div class="nt">${esc(it.note)}</div>`:""}<div class="lk">${it.q?`<a target="_blank" href="${mp(it.q)}">Maps</a>`:""}<a target="_blank" href="${mp('restaurants '+(it.q||zone))}">Restos</a></div></div><button class="edit" onclick="fedit(${cur},${k})">✏️</button><button class="edit" onclick="fdel(${cur},${k})">🗑</button><div class="grip" onpointerdown="gStart(event)">⠿</div></div>`});
+  const sb=alt?stOf(it,mainL):(st.undo?stOf(it,st.undo):"kept");
+  const bd=sb==="new"?'<span class="bd n">nouveau</span>':(sb==="mod"?'<span class="bd m">modifié</span>':"");
+  h+=`<div class="stp ${it.ok?'ok':''}" data-k="${k}"><input type="checkbox" ${it.ok?'checked':''} onchange="ftoggle(${cur},${k})"><div class="tx"><div>${it.time?`<b class="tm">${esc(it.time)}</b> `:""}${esc(it.t)}${bd}</div>${it.note?`<div class="nt">${esc(it.note)}</div>`:""}<div class="lk">${it.q?`<a target="_blank" href="${navPlace(it.q)}">${navName()}</a>`:""}<a target="_blank" href="${mp('restaurants '+(it.q||zone))}">Restos</a></div></div><button class="edit" onclick="fedit(${cur},${k})">✏️</button><button class="edit" onclick="fdel(${cur},${k})">🗑</button><div class="grip" onpointerdown="gStart(event)">⠿</div></div>`});
  h+=`<p class="plan" style="margin:8px 0 0">Pour déplacer une étape : maintenez-la appuyée, ou saisissez ⠿, puis glissez sans relâcher.</p>`;
  h+=`<button class="btn alt" onclick="fadd(${cur})">+ Ajouter une étape</button>`;
- if(x.r)h+=`<a class="btn" target="_blank" href="${rt(x.r[0],x.r[x.r.length-1])}">Itinéraire du jour</a>`;
+ if(x.r)h+=`<a class="btn" target="_blank" href="${navRoute(x.r[0],x.r[x.r.length-1])}">Itinéraire du jour</a>`;
  if(!alt&&st.plan)h+=`<button class="mini" onclick="freset(${cur})">Revenir au programme d'origine</button>`;
  h+=`</div>`;
  h+=`<div class="card"><h2>Hébergement de la nuit</h2>
@@ -497,13 +558,13 @@ function renderDay(){
 <label class="l">Arrivée maximum (check-in jusqu'à)</label><input class="t" type="time" value="${st.hi||''}" onchange="setr(${cur},'hi',this.value)">
 <label class="l">Départ maximum le lendemain (check-out avant)</label><input class="t" type="time" value="${st.ho||''}" onchange="setr(${cur},'ho',this.value)">
 <label class="l">Réservations (resto, visites)</label><textarea oninput="setf(${cur},'rs',this.value)" placeholder="Heure, lieu, confirmation...">${esc(st.rs||"")}</textarea>
-${st.h?`<a class="btn alt" target="_blank" href="${mp(st.h)}">Aller à l'hôtel</a>`:""}</div>`;
+${st.h?`<a class="btn alt" target="_blank" href="${navPlace(st.h)}">Aller à l'hôtel (${navName()})</a>`:""}</div>`;
  h+=`<div class="card"><h2>Assistant IA</h2>
 <label class="l" style="margin-top:0">Ce que je veux faire, ce que je ne peux pas faire (météo, fatigue, budget, lieu fermé…)</label>
 <textarea id="aiq" oninput="setf(${cur},'ask',this.value)" placeholder="Ex : il neige, pas de randonnée ; je veux un musée et un bon resto ; pas plus d'1 h de route">${esc(st.ask||"")}</textarea>
 <label class="l" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="aiwx" checked style="width:18px;height:18px"> Inclure la météo du jour si elle est disponible</label>
-<button class="btn" onclick="aiRun(${cur},'alt')">Créer une variante</button>
-<button class="btn alt" onclick="aiRun(${cur},'main')">Modifier le plan principal</button>
+${aiBtn(cur,'alt','Créer une variante','')}
+${aiBtn(cur,'main','Modifier le plan principal','alt')}
 ${st.undo?`<button class="btn alt" onclick="aiUndo(${cur})">Annuler la dernière modification du plan principal</button>`:""}
 <div id="aist" class="plan" style="margin-top:8px"></div>
 <div class="chips"><a href="#" onclick="aiSettings();return false">Réglages IA</a><a href="#" onclick="pbAsk(${cur});return false">Perplexity</a></div></div>`;
