@@ -22,6 +22,7 @@ main{padding:12px;touch-action:pan-y;overflow-wrap:anywhere}
 .card{background:#fff;border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .card h2{margin:0 0 8px;font-size:16px}
 .city{display:inline-block;background:#ccfbf1;color:#0f766e;border-radius:20px;padding:2px 10px;font-size:12px;margin-bottom:6px}
+.night{background:#eef2ff;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0 8px;color:#312e81}
 .step{display:flex;gap:8px;padding:8px 0;border-top:1px solid #eef2f1}
 .hr{min-width:46px;font-weight:700;color:#0f766e}
 .st{flex:1;min-width:0}
@@ -46,48 +47,25 @@ label.l{font-size:13px;color:#475569;display:block;margin-top:8px}
 .cat{font-size:12px;color:#64748b;font-weight:400}
 .pop{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:20px}
 .pop>div{background:#fff;border-radius:14px;padding:16px;max-width:340px;width:100%}
+.toast{position:fixed;left:12px;right:12px;bottom:16px;background:#0f766e;color:#fff;padding:12px;border-radius:12px;z-index:10;text-align:center}
 .frm{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px}
 .frm input,.frm select{width:100%;min-width:0;max-width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:16px;background:#fff}
 .rem{font-size:12px;color:#b45309}
 .mini{font-size:12px;padding:6px 10px;border-radius:8px;border:0;background:#e2e8f0;margin-top:8px}
 </style></head><body>
-<header><h1>Voyage : Stuttgart · Berlin · Bavière</h1><small id="sub"></small></header>
+<header><h1>Voyage : Stuttgart · Bavière · Berlin</h1><small id="sub"></small></header>
 <div id="tabs"></div>
 <main id="view"></main>
 <script>
-const START=new Date(2027,0,31);
+let D=[],META={},START=new Date(2027,0,31);
 const J=["dim","lun","mar","mer","jeu","ven","sam"];
-const M=["janv","févr"];
+const M=["janv","févr","mars","avr","mai","juin","juil","août","sept","oct","nov","déc"];
 const mp=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 const rt=(a,b)=>"https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(a)+"&destination="+encodeURIComponent(b);
 const at=q=>"https://www.alltrails.com/explore?q="+encodeURIComponent(q);
 const CK_ROUTE=["Papiers et carte bancaire","Chargeurs et batterie externe","Plein de carburant ou recharge","Boissons et en-cas pour la route"];
 const CK_VILLE=["Vérifier les horaires du jour","Réservations confirmées","Batterie téléphone chargée"];
-const D=[
-{v:"Route",z:"Stuttgart",t:"Champcueil → Stuttgart",s:[["08:00","Départ de Champcueil","Champcueil, France"],["12:30","Pause déjeuner en route",""],["18:00","Arrivée à Stuttgart et installation","Stuttgart"],["20:00","Dîner près du logement","Stuttgart"]],c:CK_ROUTE,r:["Champcueil, France","Stuttgart"]},
-{v:"Stuttgart",t:"Centre-ville",s:[["10:00","Schlossplatz et Königstraße","Schlossplatz Stuttgart"],["14:00","Musée Mercedes-Benz","Mercedes-Benz Museum Stuttgart"],["19:30","Dîner","Stuttgart centre"]]},
-{v:"Stuttgart",t:"Musées et quartiers",s:[["10:00","Musée Porsche","Porsche Museum Stuttgart"],["15:00","Balade et café","Stuttgart"],["19:30","Dîner","Stuttgart"]]},
-{v:"Stuttgart",t:"Journée libre",s:[["10:00","Marché ou visite au choix","Stuttgart"],["19:30","Dîner","Stuttgart"]]},
-{v:"Route",z:"Berlin",t:"Stuttgart → Berlin",s:[["08:30","Départ de Stuttgart","Stuttgart"],["12:30","Pause déjeuner en route",""],["17:30","Arrivée à Berlin","Berlin"],["20:00","Dîner","Berlin"]],c:CK_ROUTE,r:["Stuttgart","Berlin"]},
-{v:"Berlin",t:"Berlin historique",s:[["10:00","Porte de Brandebourg","Brandenburger Tor Berlin"],["12:00","Reichstag","Reichstag Berlin"],["15:00","Mémorial de l'Holocauste","Holocaust Memorial Berlin"],["19:30","Dîner","Berlin Mitte"]]},
-{v:"Berlin",t:"Île aux Musées",s:[["10:00","Museumsinsel","Museumsinsel Berlin"],["14:00","Cathédrale de Berlin","Berliner Dom"],["19:30","Dîner","Berlin"]]},
-{v:"Berlin",t:"Mur et quartiers",s:[["10:00","East Side Gallery","East Side Gallery Berlin"],["14:00","Checkpoint Charlie","Checkpoint Charlie Berlin"],["19:30","Dîner","Kreuzberg Berlin"]]},
-{v:"Berlin",t:"Journée libre",s:[["10:00","Au choix","Berlin"],["19:30","Dîner","Berlin"]]},
-{v:"Berlin",t:"Dernière journée Berlin",s:[["10:00","Quartier de Prenzlauer Berg","Prenzlauer Berg Berlin"],["19:30","Dîner","Berlin"]]},
-{v:"Route",z:"Munich",t:"Berlin → Bavière",s:[["08:30","Départ de Berlin","Berlin"],["12:30","Pause déjeuner (Nuremberg possible)","Nuremberg"],["17:30","Arrivée en Bavière","Munich"],["20:00","Dîner","Munich"]],c:CK_ROUTE,r:["Berlin","Munich"]},
-{v:"Munich",t:"Centre de Munich",s:[["10:00","Marienplatz","Marienplatz Munich"],["12:30","Viktualienmarkt","Viktualienmarkt Munich"],["19:30","Dîner","Munich"]]},
-{v:"Munich",t:"Musées",s:[["10:00","Deutsches Museum","Deutsches Museum Munich"],["15:00","Englischer Garten","Englischer Garten Munich"],["19:30","Dîner","Munich"]]},
-{v:"Bavière",z:"Füssen",t:"Châteaux",s:[["09:00","Château de Neuschwanstein","Schloss Neuschwanstein"],["14:00","Füssen","Füssen"],["19:30","Dîner","Füssen"]]},
-{v:"Bavière",z:"Garmisch-Partenkirchen",t:"Alpes",s:[["10:00","Garmisch-Partenkirchen","Garmisch-Partenkirchen"],["14:00","Zugspitze (selon météo)","Zugspitze"],["19:30","Dîner","Garmisch-Partenkirchen"]]},
-{v:"Bavière",z:"Tegernsee",t:"Lacs et villages",s:[["10:00","Lac de Tegernsee","Tegernsee"],["14:00","Balade","Tegernsee"],["19:30","Dîner","Tegernsee"]]},
-{v:"Bavière",z:"Bavière",t:"Journée libre",s:[["10:00","Au choix","Bavière"],["19:30","Dîner","Bavière"]]},
-{v:"Bavière",z:"Berchtesgaden",t:"Berchtesgaden",s:[["10:00","Excursion au choix","Berchtesgaden"],["19:30","Dîner","Berchtesgaden"]]},
-{v:"Bavière",z:"Bavière",t:"Dernière journée Bavière",s:[["10:00","Au choix","Bavière"],["19:30","Dîner","Bavière"]]},
-{v:"Bavière",z:"Bavière",t:"Journée de réserve",s:[["10:00","Au choix","Bavière"]]},
-{v:"Route",z:"Stuttgart",t:"Bavière → étape retour",s:[["09:00","Départ","Munich"],["12:30","Pause déjeuner",""],["17:30","Étape de nuit","Stuttgart"]],c:CK_ROUTE,r:["Munich","Stuttgart"]},
-{v:"Route",z:"Champcueil, France",t:"Retour à Champcueil",s:[["09:00","Départ","Stuttgart"],["13:00","Pause déjeuner",""],["19:00","Arrivée à Champcueil","Champcueil, France"]],c:CK_ROUTE,r:["Stuttgart","Champcueil, France"]}
-];
-const key="voy-v2";
+const key="voy-v3";
 const PACK0={
 "💊 Médicaments":["Imodium","Doliprane","Dents","Tampons","Huile essentielle","Saint Bernard / Arnigel","Biafine","Collyre","Ventoline","Pansement / Bandage"],
 "🔌 Électronique":["Adaptateur selon pays","Adaptateur allume-cigare USB","Chargeur portable 20k","Chargeur téléphone","Chargeur montre","Multiprise","Multiprise USB","Écouteurs","Câble USB / USB-C","GoPro / chargeur / perche / flotteur","Drone ?","AirPods / chargeur","Écouteurs Anaïs / chargeur","Hub USB HDMI réseau (TV avec iPhone)","Câble HDMI (téléphone sur TV si besoin)","Long câble USB-C / USB","Tablette + chargeur + câble","Les 2 chargeurs USB-A / USB-C x2","AirTag"],
@@ -96,15 +74,23 @@ const PACK0={
 "🎒 Autre":["Bouteille vide","Sandwich","Fourchette - couteau - cuillère / boîte","Lessive","PQ","Couteau suisse / cuillère etc.","Masque yeux"],
 "⭐ Indispensable":["Sous","Permis","CB","Passeport","Puce téléphone selon pays","Feuilles planning / réservations"]
 };
-let S=JSON.parse(localStorage.getItem(key)||"{}");
+let S=JSON.parse(localStorage.getItem(key)||"null");
+if(!S){S={};try{const o=JSON.parse(localStorage.getItem("voy-v2")||"{}");if(o.pack)S.pack=o.pack;if(o.todo)S.todo=o.todo;for(const k in o){if(/^\d+$/.test(k)){const v={};["h","rs","n","pb"].forEach(f=>{if(o[k][f])v[f]=o[k][f]});if(Object.keys(v).length)S[k]=v}}}catch(e){}localStorage.setItem(key,JSON.stringify(S))}
 const save=()=>localStorage.setItem(key,JSON.stringify(S));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const kk=s=>s[0]+"|"+s[1];
 function packInit(){if(!S.pack){S.pack={};for(const k in PACK0)S.pack[k]=PACK0[k].map(t=>({t,ok:false}));save()}}
 function todoInit(){if(!S.todo){S.todo={"🛒 Courses":[],"📌 À faire":[],"💡 Pense-bête":[]};save()}}
-function dayCl(i){S[i]=S[i]||{};if(!S[i].cl){S[i].cl=(D[i].c||CK_VILLE).map(t=>({t,ok:false}));save()}return S[i].cl}
+function dayCl(i){S[i]=S[i]||{};if(!S[i].cl){S[i].cl=(D[i].r?CK_ROUTE:CK_VILLE).map(t=>({t,ok:false}));save()}return S[i].cl}
 function dt(i){const d=new Date(START);d.setDate(d.getDate()+i);return d}
 function lab(d){return J[d.getDay()]+" "+d.getDate()+" "+M[d.getMonth()]}
-let cur=(()=>{const n=new Date();n.setHours(0,0,0,0);const i=Math.round((n-START)/864e5);return i>=0&&i<D.length?i:0})();
+let cur=0;
+function initCur(){if(D.length){const n=new Date();n.setHours(0,0,0,0);const i=Math.round((n-START)/864e5);cur=i>=0&&i<D.length?i:0}}
+function applyData(j){D=j.days;META=j;const p=j.start.split("-");START=new Date(+p[0],+p[1]-1,+p[2])}
+function toast(t){const p=document.createElement("div");p.className="toast";p.textContent="✅ "+t;document.body.appendChild(p);setTimeout(()=>p.remove(),5000)}
+async function loadData(auto){try{const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();let ov=null;try{ov=JSON.parse(localStorage.getItem("voy-data")).version}catch(e){}localStorage.setItem("voy-data",JSON.stringify(j));applyData(j);if(auto&&ov!==null&&ov!==j.version)toast("Programme mis à jour");return true}catch(e){return false}}
+function slot(){const n=new Date(),h=n.getHours();return n.toDateString()+(h>=19?"S":h>=12?"M":"N")}
+function autoCheck(){const s=slot();if(S.slot!==s){loadData(true).then(ok=>{if(ok){S.slot=s;save();if(cur>=D.length)cur=0;const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))render(true)}})}}
 function tabs(){
  const n=new Date();n.setHours(0,0,0,0);
  const bar=document.getElementById("tabs");
@@ -114,10 +100,11 @@ function tabs(){
  if(t)bar.scrollLeft=t.getBoundingClientRect().left-bar.getBoundingClientRect().left+bar.scrollLeft-bar.clientWidth/2+t.clientWidth/2;
 }
 function go(i){cur=i;render()}
-function edit(i,k){const s=(S[i]&&S[i].e&&S[i].e[k])||D[i].s[k][1];const v=prompt("Modifier l'étape :",s);if(v){S[i]=S[i]||{};S[i].e=S[i].e||{};S[i].e[k]=v;save();render(true)}}
+function edit(i,k){const s=D[i].s[k],q=kk(s);const v=prompt("Modifier l'étape :",(S[i]&&S[i].e&&S[i].e[q])||s[1]);if(v){S[i]=S[i]||{};S[i].e=S[i].e||{};S[i].e[q]=v;save();render(true)}}
 function setf(i,f,v){S[i]=S[i]||{};S[i][f]=v;save()}
+function setr(i,f,v){setf(i,f,v);render(true)}
 function add(i){const v=prompt("Nouvelle étape (heure puis titre) ex : 16:00 Café");if(v){S[i]=S[i]||{};S[i].x=S[i].x||[];S[i].x.push(v);save();render(true)}}
-function dels(i,k){if(confirm("Supprimer cette étape ?")){S[i]=S[i]||{};S[i].del=S[i].del||{};S[i].del[k]=true;save();render(true)}}
+function dels(i,k){if(confirm("Supprimer cette étape ?")){S[i]=S[i]||{};S[i].del=S[i].del||{};S[i].del[kk(D[i].s[k])]=true;save();render(true)}}
 function delx(i,j){if(confirm("Supprimer cette étape ?")){S[i].x.splice(j,1);save();render(true)}}
 function chk(i,k){const l=dayCl(i);l[k].ok=!l[k].ok;save();render(true)}
 function addc(i){const v=prompt("Nouvel élément de la checklist :");if(v&&v.trim()){dayCl(i).push({t:v.trim(),ok:false});save();render(true)}}
@@ -138,7 +125,7 @@ function ics(li,k){const o=S.todo[tk(li)][k];if(!o.rem)return;const d=new Date(o
 function popup(t,l){if(window.Notification&&Notification.permission==="granted"){try{new Notification("Rappel",{body:t})}catch(e){}}const p=document.createElement("div");p.className="pop";p.innerHTML=`<div><b>🔔 ${esc(l)}</b><p>${esc(t)}</p><button class="btn" onclick="this.closest('.pop').remove()">OK</button></div>`;document.body.appendChild(p)}
 function checkRem(){if(!S.todo)return;const now=Date.now();let ch=false;for(const l in S.todo)S.todo[l].forEach(o=>{if(o.rem&&!o.fired&&!o.ok&&new Date(o.rem).getTime()<=now){o.fired=true;ch=true;popup(o.t,l)}});if(ch){save();if(cur==-2)render(true)}}
 function notif(){if(window.Notification)Notification.requestPermission().then(()=>render(true))}
-function pbPrompt(i){const x=D[i],st=S[i]||{};const steps=x.s.map((s,k)=>(st.del&&st.del[k])?"":s[0]+" "+((st.e&&st.e[k])||s[1])).filter(Boolean).join(", ");return "Je suis en voyage en voiture (Champcueil → Stuttgart, Berlin, Bavière). Aujourd'hui : jour "+(i+1)+", "+lab(dt(i))+", à "+(x.z||x.v)+" ("+x.t+"). Programme prévu : "+steps+". Hôtel : "+(st.h||"non précisé")+". Imprévu : "+(st.pb||"à préciser")+". Propose-moi un plan B réaliste pour la journée : 3 options classées avec horaires, adresses, prix approximatifs et durée de trajet depuis l'hôtel. Vérifie les horaires d'ouverture et la météo du jour."}
+function pbPrompt(i){const x=D[i],st=S[i]||{};const steps=x.s.map(s=>(st.del&&st.del[kk(s)])?"":s[1]).filter(Boolean).join(", ");return "Je suis en voyage en voiture (Champcueil → Stuttgart, Bavière, Munich, Cologne, Berlin). Aujourd'hui : jour "+(i+1)+", "+lab(dt(i))+", "+(x.z||x.v)+" ("+x.t+"). Programme prévu : "+steps+". Hôtel : "+(st.h||"non précisé")+". Imprévu : "+(st.pb||"à préciser")+". Propose-moi un plan B réaliste pour la journée : 3 options classées avec horaires, adresses, prix approximatifs et durée de trajet depuis l'hôtel. Vérifie les horaires d'ouverture et la météo du jour."}
 function pbAsk(i){window.open("https://www.perplexity.ai/search?q="+encodeURIComponent(pbPrompt(i)),"_blank")}
 function pbCopy(i){const p=pbPrompt(i);if(navigator.clipboard)navigator.clipboard.writeText(p).then(()=>alert("Prompt copié"));else prompt("Copie ce texte :",p)}
 function renderPack(){
@@ -174,50 +161,62 @@ function renderTodo(){
 function renderDay(){
  const cl=dayCl(cur);
  const d=dt(cur),x=D[cur],st=S[cur]||{};
+ const prev=cur>0?(S[cur-1]||{}):{};
  const zone=x.z||x.v;
  const n=new Date();n.setHours(0,0,0,0);
  const diff=Math.round((START-n)/864e5);
- document.getElementById("sub").textContent="31 janv. → 21 févr. · Champcueil · "+D.length+" jours";
+ const last=dt(D.length-1);
+ document.getElementById("sub").textContent=lab(dt(0))+" → "+lab(last)+" · Champcueil · "+D.length+" jours"+(META.updated?" · données du "+META.updated.split("-").reverse().join("/"):"");
  let h="";
- if(diff>0)h+=`<div class="banner">Départ dans <b>${diff}</b> jour${diff>1?'s':''}. Programme d'exemple à adapter.</div>`;
- h+=`<div class="rappel">🔔 Rappel veille 20:00 : « Demain ${x.t}. Vérifie la checklist. »</div>`;
- h+=`<div class="card"><span class="city">${x.v}</span><h2>Jour ${cur+1} · ${lab(d)}<br><small style="font-weight:400">${x.t}</small></h2>`;
- h+=x.s.map((s,k)=>{if(st.del&&st.del[k])return "";const t=(st.e&&st.e[k])||s[1];const q=s[2];
-  return `<div class="step"><div class="hr">${s[0]}</div><div class="st">${esc(t)}<br>${q?`<a href="${mp(q)}" target="_blank">📍 Maps</a>`:""}<a href="${mp('restaurants '+(q||zone))}" target="_blank">🍽 Restos</a></div><button class="edit" onclick="edit(${cur},${k})">✏️</button><button class="edit" onclick="dels(${cur},${k})">🗑</button></div>`}).join("");
+ if(diff>0)h+=`<div class="banner">Départ dans <b>${diff}</b> jour${diff>1?'s':''}.</div>`;
+ if(x.p)h+=`<div class="banner">📅 Jour provisoire : les dates de cette partie du voyage ne sont pas encore fixées.</div>`;
+ let ns=[];
+ if(x.n)ns.push("🛏 Nuit : "+esc(x.n)+(st.h?" · "+esc(st.h):""));
+ if(x.n&&st.hi)ns.push("arrivée max "+esc(st.hi));
+ if(x.n&&!st.hi)ns.push("horaire d'arrivée max à renseigner");
+ if(prev.ho)ns.push("🚪 départ de l'hôtel avant "+esc(prev.ho));
+ if(ns.length)h+=`<div class="night">${ns.join(" · ")}</div>`;
+ h+=`<div class="card"><span class="city">${esc(x.v)}</span><h2>Jour ${cur+1} · ${lab(d)}<br><small style="font-weight:400">${esc(x.t)}</small></h2>`;
+ h+=x.s.map((s,k)=>{const q=kk(s);if(st.del&&st.del[q])return "";const t=(st.e&&st.e[q])||s[1];const m=s[2];
+  return `<div class="step"><div class="hr">${s[0]||"•"}</div><div class="st">${esc(t)}${s[3]?`<br><small class="plan">${esc(s[3])}</small>`:""}<br>${m?`<a href="${mp(m)}" target="_blank">📍 Maps</a>`:""}<a href="${mp('restaurants '+(m||zone))}" target="_blank">🍽 Restos</a></div><button class="edit" onclick="edit(${cur},${k})">✏️</button><button class="edit" onclick="dels(${cur},${k})">🗑</button></div>`}).join("");
  (st.x||[]).forEach((t,j)=>h+=`<div class="step"><div class="hr">+</div><div class="st">${esc(t)}</div><button class="edit" onclick="delx(${cur},${j})">🗑</button></div>`);
  h+=`<button class="btn alt" onclick="add(${cur})">+ Ajouter une étape</button>`;
  if(x.r)h+=`<a class="btn" target="_blank" href="${rt(x.r[0],x.r[x.r.length-1])}">🚗 Itinéraire du jour</a>`;
  h+=`</div>`;
- h+=`<div class="card"><h2>🔎 Autour : ${zone}</h2><div class="grid">
+ h+=`<div class="card"><h2>🏨 Hébergement de la nuit</h2>
+<label class="l">Hôtel / logement (nom et adresse)</label><input class="t" value="${(st.h||'').replace(/"/g,'&quot;')}" onchange="setr(${cur},'h',this.value)" placeholder="Nom et adresse">
+<label class="l">Arrivée maximum (check-in jusqu'à)</label><input class="t" type="time" value="${st.hi||''}" onchange="setr(${cur},'hi',this.value)">
+<label class="l">Départ maximum le lendemain (check-out avant)</label><input class="t" type="time" value="${st.ho||''}" onchange="setr(${cur},'ho',this.value)">
+<label class="l">Réservations (resto, visites)</label><textarea oninput="setf(${cur},'rs',this.value)" placeholder="Heure, lieu, confirmation...">${esc(st.rs||"")}</textarea>
+${st.h?`<a class="btn alt" target="_blank" href="${mp(st.h)}">📍 Aller à l'hôtel</a>`:""}</div>`;
+ h+=`<div class="card"><h2>🔎 Autour : ${esc(zone)}</h2><div class="grid">
 <a target="_blank" href="${at(zone)}">🥾 Randos AllTrails</a>
 <a target="_blank" href="${mp('balade randonnée '+zone)}">🌲 Balades Maps</a>
 <a target="_blank" href="${mp('bornes de recharge électrique '+zone)}">⚡ Bornes recharge</a>
 <a target="_blank" href="${mp('station-service Tankstelle '+zone)}">⛽ Essence</a></div>
 <label class="l">Restos par style</label><div class="chips">`+["allemand","italien","pizza","burger","asiatique","végétarien","brasserie bière","boulangerie café","pas cher","gastronomique"].map(s=>`<a target="_blank" href="${mp('restaurant '+s+' '+zone)}">${s}</a>`).join("")+`</div>
-<p class="plan">Dans Maps, utilise les filtres « Ouvert » et « Prix » en haut de l'écran pour garder les restos ouverts et dans ton budget. Les prix de l'essence s'affichent sur certaines fiches.</p></div>`;
- h+=`<div class="card"><h2>🏨 Infos du jour</h2>
-<label class="l">Hôtel / logement</label><input class="t" value="${(st.h||'').replace(/"/g,'&quot;')}" oninput="setf(${cur},'h',this.value)" placeholder="Nom et adresse">
-<label class="l">Réservations (resto, visites)</label><textarea oninput="setf(${cur},'rs',this.value)" placeholder="Heure, lieu, confirmation...">${st.rs||""}</textarea>
-${st.h?`<a class="btn alt" target="_blank" href="${mp(st.h)}">📍 Aller à l'hôtel</a>`:""}</div>`;
+<p class="plan">Dans Maps, utilise les filtres « Ouvert » et « Prix » en haut de l'écran pour garder les restos ouverts et dans ton budget.</p></div>`;
  h+=`<div class="card"><h2>✅ Checklist du jour</h2>`+cl.map((o,k)=>`<div class="chk ${o.ok?'ok':''}"><label><input type="checkbox" ${o.ok?'checked':''} onchange="chk(${cur},${k})"><span>${esc(o.t)}</span></label><button class="edit" onclick="delc(${cur},${k})">🗑</button></div>`).join("")+`<button class="btn alt" onclick="addc(${cur})">+ Ajouter</button></div>`;
- h+=`<div class="card"><h2>📝 Notes</h2><textarea oninput="setf(${cur},'n',this.value)" placeholder="Idées, bons plans...">${st.n||""}</textarea></div>`;
+ h+=`<div class="card"><h2>📝 Notes</h2><textarea oninput="setf(${cur},'n',this.value)" placeholder="Idées, bons plans...">${esc(st.n||"")}</textarea></div>`;
  h+=`<div class="card"><h2>🔁 Plan B</h2>
 <label class="l">Qu'est-ce qui change ? (pluie, fermé, fatigue, budget...)</label>
 <textarea oninput="setf(${cur},'pb',this.value)" placeholder="Ex : il pleut, le musée est fermé, on veut rester au chaud">${esc(st.pb||"")}</textarea>
 <button class="btn" onclick="pbAsk(${cur})">✨ Proposer un Plan B (Perplexity)</button>
 <button class="btn alt" onclick="pbCopy(${cur})">📋 Copier le prompt</button>
-<label class="l">Idées rapides autour de ${zone}</label><div class="chips">`+["musée","thermes spa","cinéma","centre commercial","café","escape game","piscine couverte","brasserie"].map(s=>`<a target="_blank" href="${mp(s+' '+zone)}">${s}</a>`).join("")+`</div>
+<label class="l">Idées rapides autour de ${esc(zone)}</label><div class="chips">`+["musée","thermes spa","cinéma","centre commercial","café","escape game","piscine couverte","brasserie"].map(s=>`<a target="_blank" href="${mp(s+' '+zone)}">${s}</a>`).join("")+`</div>
 <p class="plan">Le bouton envoie à Perplexity ton programme du jour, ton hôtel et ce que tu as écrit ci-dessus.</p></div>`;
  document.getElementById("view").innerHTML=h;
 }
 function render(keep){
  const y=keep?window.scrollY:0;
  tabs();
- if(cur==-1)renderPack();else if(cur==-2)renderTodo();else renderDay();
+ if(cur==-1)renderPack();else if(cur==-2)renderTodo();else if(!D.length){document.getElementById("sub").textContent="";document.getElementById("view").innerHTML='<div class="card">Chargement du programme…</div>'}else renderDay();
  window.scrollTo(0,y);
 }
-render();
+(function(){try{const c=localStorage.getItem("voy-data");if(c)applyData(JSON.parse(c))}catch(e){}initCur();render();loadData(true).then(ok=>{if(ok){if(!S.init){initCur();S.init=1}if(cur>=D.length)cur=0;S.slot=slot();save();render(true)}})})();
 checkRem();
 setInterval(checkRem,30000);
+setInterval(autoCheck,300000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoCheck()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
