@@ -6,23 +6,24 @@
 <title>Voyage Allemagne</title>
 <style>
 *{box-sizing:border-box}
+html,body{width:100%;overflow-x:hidden;overscroll-behavior-x:none}
 body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f4;color:#12312e}
 header{background:#0f766e;color:#fff;padding:14px 14px 8px}
 header h1{margin:0;font-size:19px}
 header small{opacity:.85}
-#tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#0f766e}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#0f766e;touch-action:pan-x;overscroll-behavior-x:contain}
 .tab{flex:0 0 auto;min-width:54px;text-align:center;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.15);color:#fff;font-size:12px}
 .tab b{display:block;font-size:16px}
 .tab.on{background:#fff;color:#0f766e}
 .tab.done{opacity:.55}
-main{padding:12px}
+main{padding:12px;touch-action:pan-y;overflow-wrap:anywhere}
 .banner{background:#fef3c7;border-radius:10px;padding:10px;margin-bottom:10px;font-size:14px}
 .card{background:#fff;border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .card h2{margin:0 0 8px;font-size:16px}
 .city{display:inline-block;background:#ccfbf1;color:#0f766e;border-radius:20px;padding:2px 10px;font-size:12px;margin-bottom:6px}
 .step{display:flex;gap:8px;padding:8px 0;border-top:1px solid #eef2f1}
 .hr{min-width:46px;font-weight:700;color:#0f766e}
-.st{flex:1}
+.st{flex:1;min-width:0}
 .st a{font-size:12px;color:#2563eb;text-decoration:none;margin-right:10px}
 .edit{border:0;background:none;font-size:15px}
 .chk{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef2f1;font-size:15px}
@@ -35,17 +36,17 @@ main{padding:12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips a{padding:6px 10px;border-radius:20px;background:#f1f5f9;color:#12312e;text-decoration:none;font-size:13px}
 .rappel{background:#e0f2fe;border-radius:10px;padding:10px;font-size:14px;margin-bottom:12px}
-textarea,input.t{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:15px;margin-top:6px}
+textarea,input.t{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:16px;margin-top:6px}
 textarea{min-height:70px}
 .plan{font-size:13px;color:#475569}
 label.l{font-size:13px;color:#475569;display:block;margin-top:8px}
-.chk label{flex:1;display:flex;align-items:center;gap:10px}
+.chk label{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
 .step .edit,.chk .edit{padding:4px 6px}
 .cat{font-size:12px;color:#64748b;font-weight:400}
 .pop{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:20px}
 .pop>div{background:#fff;border-radius:14px;padding:16px;max-width:340px;width:100%}
-.frm{display:grid;gap:6px;margin-top:10px}
-.frm input,.frm select{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:15px;background:#fff}
+.frm{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px}
+.frm input,.frm select{width:100%;min-width:0;max-width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:16px;background:#fff}
 .rem{font-size:12px;color:#b45309}
 .mini{font-size:12px;padding:6px 10px;border-radius:8px;border:0;background:#e2e8f0;margin-top:8px}
 </style></head><body>
