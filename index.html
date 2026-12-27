@@ -9,10 +9,12 @@
 *{box-sizing:border-box}
 html,body{width:100%;overflow-x:hidden;overscroll-behavior-x:none}
 body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f4f6f6;color:#0f172a;font-size:15px}
+body.dragging{-webkit-user-select:none;user-select:none}
 header{position:relative;background:#0f766e;color:#fff;padding:14px 14px 4px}
-header h1{margin:0;font-size:18px;padding-right:110px}
+header h1{margin:0;font-size:18px;padding-right:130px}
 header small{opacity:.85;font-size:12px}
-.gear{position:absolute;right:10px;top:10px;border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:6px 10px;font-size:12px}
+.hb{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.hb button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:6px 10px;font-size:12px}
 #tabs{display:flex;align-items:flex-end;overflow-x:auto;padding:6px 8px 10px;background:#0f766e;touch-action:pan-x;overscroll-behavior-x:contain}
 .grp{flex:0 0 auto;padding:0 8px;border-left:1px solid rgba(255,255,255,.28)}
 .grp:first-child{border-left:0;padding-left:2px}
@@ -36,7 +38,6 @@ main{padding:12px;touch-action:pan-y;overflow-wrap:anywhere}
 .pill.plus{border-style:dashed;color:#64748b}
 .altbar{background:#eef0ff;border-radius:10px;padding:9px 11px;font-size:13px;color:#312e81;margin:6px 0}
 .altbar .ab{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.reo{background:#fff8e6;border:1px solid #f3dfa2;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
 .dn{font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.04em}
 .dt{font-size:18px;font-weight:700;margin-top:2px}
@@ -48,13 +49,12 @@ main{padding:12px;touch-action:pan-y;overflow-wrap:anywhere}
 .tag{font-size:11px;padding:1px 7px;border-radius:20px;background:#fff}
 .tf{border:1px solid #0f766e;color:#0f766e;font-weight:700}
 .te{border:1px dashed #94a3b8;color:#64748b}
-.stp{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #f1f5f4}
+.stp{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #f1f5f4;position:relative}
 .sec+.stp{border-top:0}
 .stp input{width:22px;height:22px;margin:1px 0 0;flex:0 0 22px;accent-color:#0f766e}
-.stp.drag{background:#ecf7f5;box-shadow:0 4px 14px rgba(0,0,0,.15);border-radius:8px}
-.grip{flex:0 0 26px;text-align:center;font-size:20px;color:#94a3b8;touch-action:none;-webkit-user-select:none;user-select:none;line-height:24px}
-.mv{display:flex;flex-direction:column}
-.mv .edit{opacity:.75;padding:0 6px;font-size:13px}
+.stp.shift{transition:transform .16s ease;will-change:transform}
+.stp.lift{z-index:20;background:#fff;box-shadow:0 10px 28px rgba(0,0,0,.2);border-radius:12px;will-change:transform;padding-left:6px;padding-right:6px}
+.grip{flex:0 0 30px;align-self:stretch;display:flex;align-items:center;justify-content:center;font-size:20px;color:#94a3b8;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
 .tx{flex:1;min-width:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .stp.ok .tx>div:first-child{text-decoration:line-through;opacity:.5}
 .tm{color:#0f766e}
@@ -78,21 +78,24 @@ textarea{min-height:70px}
 label.l{font-size:13px;color:#64748b;display:block;margin-top:8px}
 .chk label{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
 .cat{font-size:12px;color:#64748b;font-weight:400}
-.pop{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:20px}
-.pop>div{background:#fff;border-radius:14px;padding:16px;max-width:340px;width:100%}
-.toast{position:fixed;left:12px;right:12px;bottom:16px;background:#0f766e;color:#fff;padding:12px;border-radius:12px;z-index:10;text-align:center}
+.pop{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}
+.pop>div{background:#fff;border-radius:14px;padding:16px;max-width:360px;width:100%}
+.toast{position:fixed;left:12px;right:12px;bottom:16px;background:#0f766e;color:#fff;padding:12px;border-radius:12px;z-index:40;text-align:center}
 .frm{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px}
 .frm input,.frm select{width:100%;min-width:0;max-width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:16px;background:#fff}
 .rem{font-size:12px;color:#b45309}
 .mini{font-size:12px;padding:6px 10px;border-radius:8px;border:0;background:#eaefee;margin-top:8px}
-.altbar .mini,.reo .mini{margin-top:0}
+.altbar .mini{margin-top:0}
 </style></head><body>
-<header><button class="gear" onclick="aiSettings()">Réglages IA</button><h1>Voyage : Stuttgart · Bavière · Berlin</h1><small id="sub"></small></header>
+<header><div class="hb"><button id="syb" onclick="openSync()">Sync ○</button><button onclick="aiSettings()">IA</button></div><h1>Voyage : Stuttgart · Bavière · Berlin</h1><small id="sub"></small></header>
 <div id="tabs"></div>
 <main id="view"></main>
 <script>
-let D=[],META={},START=new Date(2027,0,31),LM={},reo=false,DR=null,LP=null;
+let D=[],META={},START=new Date(2027,0,31),LM={},DG=null,LPT=null,TCH=false,REND=false;
 const WXC={};
+let SYNC={on:false,ready:false,status:"",root:"",code:"",url:"",es:null},SYN={},PEND={},PTS={},PT=null;
+let TS={};try{TS=JSON.parse(localStorage.getItem("voy-sync-ts")||"{}")}catch(e){}
+const saveTS=()=>localStorage.setItem("voy-sync-ts",JSON.stringify(TS));
 const J=["dim","lun","mar","mer","jeu","ven","sam"];
 const M=["janv","févr","mars","avr","mai","juin","juil","août","sept","oct","nov","déc"];
 const mp=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
@@ -111,7 +114,7 @@ const PACK0={
 };
 let S=JSON.parse(localStorage.getItem(key)||"null");
 if(!S){S={};try{const o=JSON.parse(localStorage.getItem("voy-v2")||"{}");if(o.pack)S.pack=o.pack;if(o.todo)S.todo=o.todo;for(const k in o){if(/^\d+$/.test(k)){const v={};["h","rs","n","pb"].forEach(f=>{if(o[k][f])v[f]=o[k][f]});if(Object.keys(v).length)S[k]=v}}}catch(e){}localStorage.setItem(key,JSON.stringify(S))}
-const save=()=>localStorage.setItem(key,JSON.stringify(S));
+function save(){localStorage.setItem(key,JSON.stringify(S));syncDirty()}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const kk=s=>s[0]+"|"+s[1];
 const uid=()=>"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -131,7 +134,89 @@ function applyData(j){D=j.days;META=j;const p=j.start.split("-");START=new Date(
 function toast(t){const p=document.createElement("div");p.className="toast";p.textContent=t;document.body.appendChild(p);setTimeout(()=>p.remove(),5000)}
 async function loadData(auto){try{const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();let ov=null;try{ov=JSON.parse(localStorage.getItem("voy-data")).version}catch(e){}localStorage.setItem("voy-data",JSON.stringify(j));applyData(j);if(auto&&ov!==null&&ov!==j.version)toast("Programme mis à jour");return true}catch(e){return false}}
 function slot(){const n=new Date(),h=n.getHours();return n.toDateString()+(h>=19?"S":h>=12?"M":"N")}
-function autoCheck(){const s=slot();if(S.slot!==s){loadData(true).then(ok=>{if(ok){S.slot=s;save();if(cur>=D.length)cur=0;const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))render(true)}})}}
+function autoCheck(){if(DG)return;const s=slot();if(S.slot!==s){loadData(true).then(ok=>{if(ok){S.slot=s;save();if(cur>=D.length)cur=0;const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))render(true)}})}}
+const b64=u=>btoa(String.fromCharCode(...u));
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function sha(s){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,32)}
+async function ckey(){const enc=new TextEncoder();const m=await crypto.subtle.importKey("raw",enc.encode(SYNC.code),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:enc.encode("voyage-allemagne-v1"),iterations:100000,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function encKey(o){const k=await ckey();const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(JSON.stringify(o))));return b64(iv)+"."+b64(ct)}
+async function decKey(s){try{const p=s.split(".");const k=await ckey();const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(p[0])},k,ub64(p[1]));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
+function syncCfg(){try{return JSON.parse(localStorage.getItem("voy-sync")||"{}")}catch(e){return{}}}
+function syncStatus(s){SYNC.status=s;const b=document.getElementById("syb");if(b)b.textContent="Sync "+(s==="connecté"?"●":"○")}
+function unitKeys(){const k=[];D.forEach((x,i)=>{if(S[i]&&Object.keys(S[i]).length)k.push("d"+i)});if(S.pack)k.push("pack");if(S.todo)k.push("todo");return k}
+function unitGet(k){if(k==="pack")return S.pack;if(k==="todo")return S.todo;const o=Object.assign({},S[+k.slice(1)]);delete o.av;return o}
+function unitSet(k,o){if(k==="pack")S.pack=o;else if(k==="todo")S.todo=o;else{const i=+k.slice(1);const av=S[i]&&S[i].av;S[i]=o;if(av&&(o.alts||[]).some(a=>a.id===av))S[i].av=av}}
+function syncDirty(){if(!SYNC.on)return;unitKeys().forEach(k=>{const v=JSON.stringify(unitGet(k));if(SYN[k]!==v){if(PEND[k]!==v)PTS[k]=Date.now();PEND[k]=v}});if(SYNC.ready)schedulePush()}
+function schedulePush(){if(PT)return;PT=setTimeout(()=>{PT=null;flush()},600)}
+async function flush(){if(!SYNC.ready||!navigator.onLine)return;for(const k of Object.keys(PEND)){const v=PEND[k];const ts=Math.max(PTS[k]||0,(TS[k]||0)+1);try{const r=await fetch(SYNC.root+"/"+k+".json",{method:"PUT",body:JSON.stringify({ts,v})});if(!r.ok)throw 0;if(PEND[k]===v)delete PEND[k];SYN[k]=v;TS[k]=ts;saveTS()}catch(e){syncStatus("hors ligne");return}}}
+async function pushKey(){if(!SYNC.on||!SYNC.ready)return;const c=aiCfg();if(!c.key)return;try{const v=await encKey(c);const ts=Date.now();const r=await fetch(SYNC.root+"/key.json",{method:"PUT",body:JSON.stringify({ts,v})});if(r.ok){TS.key=ts;saveTS()}}catch(e){}}
+function applyRemote(k,o){if(!o||typeof o.v!=="string"||typeof o.ts!=="number")return false;if((TS[k]||0)>=o.ts)return false;if(PEND[k]&&(PTS[k]||0)>=o.ts)return false;
+ if(k==="key"){TS.key=o.ts;saveTS();decKey(o.v).then(c=>{if(c&&c.key)localStorage.setItem("voy-ai",JSON.stringify(c))});return false}
+ if(!/^(d\d+|pack|todo)$/.test(k))return false;
+ let u;try{u=JSON.parse(o.v)}catch(e){return false}
+ unitSet(k,u);SYN[k]=o.v;delete PEND[k];TS[k]=o.ts;saveTS();localStorage.setItem(key,JSON.stringify(S));return true}
+function afterRemote(){if(DG)return;const a=document.activeElement;if(a&&(a.tagName==="TEXTAREA"||a.tagName==="SELECT"||(a.tagName==="INPUT"&&a.type!=="checkbox"))){REND=true;return}render(true)}
+document.addEventListener("focusout",()=>{if(REND)setTimeout(()=>{if(REND&&!DG){REND=false;render(true)}},500)});
+async function onEv(ev){
+ let ch=false;const p=ev.path||"/";
+ if(p==="/"){
+  const rem=ev.data||{};
+  for(const k in rem){if(applyRemote(k,rem[k]))ch=true}
+  if(!SYNC.ready){unitKeys().forEach(k=>{const v=JSON.stringify(unitGet(k));if(SYN[k]!==v){PTS[k]=PTS[k]||Date.now();PEND[k]=v}});SYNC.ready=true;if(!rem.key)pushKey()}
+  syncStatus("connecté");flush();
+ }else{
+  const parts=p.split("/").filter(Boolean);const k=parts[0];
+  if(parts.length===1)ch=applyRemote(k,ev.data);
+  else{try{const o=await(await fetch(SYNC.root+"/"+k+".json")).json();ch=applyRemote(k,o)}catch(e){}}
+ }
+ if(ch)afterRemote()}
+async function syncStart(){
+ const c=syncCfg();if(!c.url||!c.code)return;
+ if(SYNC.es){SYNC.es.close();SYNC.es=null}
+ SYNC.on=true;SYNC.ready=false;SYNC.url=c.url.replace(/\/+$/,"");SYNC.code=c.code;
+ SYNC.root=SYNC.url+"/r/"+await sha(c.code);
+ syncStatus("connexion…");
+ const es=new EventSource(SYNC.root+".json");SYNC.es=es;
+ es.addEventListener("put",e=>{try{onEv(JSON.parse(e.data))}catch(x){}});
+ es.addEventListener("patch",e=>{try{onEv(JSON.parse(e.data))}catch(x){}});
+ es.addEventListener("cancel",()=>syncStatus("accès refusé par les règles de la base"));
+ es.onopen=()=>syncStatus("connecté");
+ es.onerror=()=>syncStatus("reconnexion…")}
+const RULES='{"rules":{"r":{"$room":{".read":true,".write":true}}}}';
+function openSync(){
+ const old=document.getElementById("syncpop");if(old)old.remove();
+ const c=syncCfg();const p=document.createElement("div");p.className="pop";p.id="syncpop";
+ let h=`<div style="max-height:86vh;overflow:auto"><b>Synchronisation entre téléphones</b>`;
+ if(c.url&&c.code){
+  h+=`<p class="plan">État : ${esc(SYNC.status||"inactive")}</p><p class="plan">Cases cochées, étapes, variantes, hôtels, notes, valise, tâches et clé IA (chiffrée) sont partagés en direct avec les téléphones invités.</p><button class="btn" onclick="syncInvite()">Inviter l'autre téléphone</button><button class="btn alt" onclick="syncOff()">Désactiver sur ce téléphone</button>`
+ }else{
+  h+=`<p class="plan">À faire une seule fois :</p><ol class="plan" style="padding-left:18px"><li>Ouvrez console.firebase.google.com et créez un projet (gratuit, sans carte).</li><li>Menu Build, puis Realtime Database, puis Créer une base (région Europe).</li><li>Onglet Règles : collez ceci puis Publier.<pre style="white-space:pre-wrap;word-break:break-all;background:#f1f5f4;padding:8px;border-radius:8px;font-size:11px">${esc(RULES)}</pre></li><li>Copiez l'adresse de la base (en haut de l'onglet Données) et collez-la ici.</li></ol><input class="t" id="syu" placeholder="https://xxx-default-rtdb.europe-west1.firebasedatabase.app"><button class="btn" onclick="syncCreate()">Créer la synchro</button>`
+ }
+ h+=`<button class="btn alt" onclick="document.getElementById('syncpop').remove()">Fermer</button></div>`;
+ p.innerHTML=h;document.body.appendChild(p)}
+async function syncCreate(){
+ const u=(document.getElementById("syu").value||"").trim().replace(/\/+$/,"");
+ if(!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/i.test(u)){alert("Adresse invalide. Elle ressemble à https://xxxx-default-rtdb.europe-west1.firebasedatabase.app");return}
+ try{const r=await fetch(u+"/r/_test.json",{method:"PUT",body:"1"});if(!r.ok)throw 0;await fetch(u+"/r/_test.json",{method:"DELETE"})}catch(e){alert("La base refuse l'écriture. Vérifiez que les règles sont publiées (étape 3).");return}
+ const a=crypto.getRandomValues(new Uint8Array(20));const code=[...a].map(x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("");
+ localStorage.setItem("voy-sync",JSON.stringify({url:u,code}));TS={};saveTS();SYN={};PEND={};
+ const p=document.getElementById("syncpop");if(p)p.remove();
+ await syncStart();toast("Synchro créée. Invitez l'autre téléphone.");openSync()}
+async function syncInvite(){
+ const c=syncCfg();const link=location.origin+location.pathname+"#s="+encodeURIComponent(btoa(JSON.stringify({u:c.url,c:c.code})));
+ if(navigator.share){try{await navigator.share({title:"Voyage Allemagne",text:"Lien privé pour synchroniser l'appli de voyage :",url:link});return}catch(e){}}
+ if(navigator.clipboard){try{await navigator.clipboard.writeText(link);toast("Lien copié : envoyez-le en privé");return}catch(e){}}
+ prompt("Copiez ce lien et envoyez-le en privé :",link)}
+function syncOff(){if(!confirm("Désactiver la synchro sur ce téléphone ? Vos données restent ici."))return;if(SYNC.es)SYNC.es.close();SYNC.es=null;SYNC.on=false;SYNC.ready=false;localStorage.removeItem("voy-sync");syncStatus("désactivée");const p=document.getElementById("syncpop");if(p)p.remove()}
+function syncJoinFromHash(){
+ const m=location.hash.match(/^#s=(.+)$/);if(!m)return false;
+ let o;try{o=JSON.parse(atob(decodeURIComponent(m[1])))}catch(e){return false}
+ history.replaceState(null,"",location.pathname+location.search);
+ if(!o||!o.u||!o.c)return false;
+ const c=syncCfg();if(c.code===o.c)return false;
+ if(!confirm("Rejoindre la synchronisation du voyage ? En cas de différence, les données de l'autre téléphone sont prioritaires."))return false;
+ localStorage.setItem("voy-sync",JSON.stringify({url:o.u,code:o.c}));TS={};saveTS();SYN={};PEND={};
+ syncStart();toast("Synchro activée");return true}
 function baseItems(i){const x=D[i],st=S[i]||{};const out=[];x.s.forEach(s=>{const q=kk(s);if(st.del&&st.del[q])return;out.push({id:q,time:s[0],t:(st.e&&st.e[q])||s[1],q:s[2],note:s[3],c:s[4]||"",ok:!!(st.done&&st.done[q])})});(st.x||[]).forEach((t,j)=>out.push({id:uid(),time:"",t,q:"",note:"",c:out.length?out[out.length-1].c:"",ok:!!(st.xd&&st.xd[j])}));return out}
 function getPlan(i){const st=S[i];return st&&st.plan?st.plan:baseItems(i)}
 function mut(i){S[i]=S[i]||{};if(!S[i].plan){S[i].plan=baseItems(i);delete S[i].done;delete S[i].del;delete S[i].e;delete S[i].x;delete S[i].xd}return S[i].plan}
@@ -153,27 +238,58 @@ function tabs(){
  const t=bar.querySelector(".tab.on");
  if(t)bar.scrollLeft=t.getBoundingClientRect().left-bar.getBoundingClientRect().left+bar.scrollLeft-bar.clientWidth/2+t.clientWidth/2;
 }
-function go(i){cur=i;reo=false;render()}
-function toggleReo(){reo=!reo;render(true)}
+function go(i){cur=i;render()}
 function setf(i,f,v){S[i]=S[i]||{};S[i][f]=v;save()}
 function setr(i,f,v){setf(i,f,v);render(true)}
 function ftoggle(i,k){const l=mutItems(i);if(l[k]){l[k].ok=!l[k].ok;save();render(true)}}
 function fedit(i,k){const l=mutItems(i);if(!l[k])return;const v=prompt("Modifier l'étape :",l[k].t);if(v&&v.trim()){l[k].t=v.trim();save();render(true)}}
 function fdel(i,k){if(!confirm("Supprimer cette étape ?"))return;const l=mutItems(i);if(l[k]){l.splice(k,1);save();render(true)}}
 function fadd(i){const v=prompt("Nouvelle étape (ex : 16:00 Café)");if(!v||!v.trim())return;const m=v.trim().match(/^(\d{1,2}[:h]\d{2})\s+(.+)$/);const l=mutItems(i);l.push({id:uid(),time:m?m[1].replace("h",":"):"",t:m?m[2]:v.trim(),q:"",note:"",c:l.length?l[l.length-1].c:"",ok:false});save();render(true)}
-function fmove(i,k,d){const l=mutItems(i);const n=k+d;if(!l[k]||n<0||n>=l.length)return;const t=l[k];l[k]=l[n];l[n]=t;save();render(true)}
 function freset(i){if(confirm("Revenir au programme d'origine pour ce jour ? Vos modifications du plan principal seront perdues.")){if(S[i]){delete S[i].plan;delete S[i].undo}save();render(true)}}
-function setav(i,id){S[i]=S[i]||{};S[i].av=id;save();reo=false;render(true)}
+function setav(i,id){S[i]=S[i]||{};S[i].av=id;save();render(true)}
 function promote(i){const a=curAlt(i);if(!a)return;if(!confirm("Remplacer le plan principal par cette variante ?"))return;S[i].undo=JSON.parse(JSON.stringify(getPlan(i)));S[i].plan=JSON.parse(JSON.stringify(a.items));S[i].alts=S[i].alts.filter(o=>o.id!==a.id);S[i].av=null;save();toast("Plan principal remplacé (annulation possible)");render(true)}
 function delalt(i){const a=curAlt(i);if(!a)return;if(!confirm("Supprimer cette variante ?"))return;S[i].alts=S[i].alts.filter(o=>o.id!==a.id);S[i].av=null;save();render(true)}
 function aiUndo(i){if(S[i]&&S[i].undo){S[i].plan=S[i].undo;delete S[i].undo;save();render(true)}}
 function focusAI(){const e=document.getElementById("aiq");if(e){e.scrollIntoView({behavior:"smooth",block:"center"});e.focus()}}
-function gdown(e){e.preventDefault();const g=e.currentTarget;const row=g.closest(".stp");DR={row};row.classList.add("drag");g.setPointerCapture(e.pointerId);g.onpointermove=gmove;g.onpointerup=gup;g.onpointercancel=gup}
-function gmove(e){if(!DR)return;const y=e.clientY;if(y<90)window.scrollBy(0,-14);else if(y>innerHeight-90)window.scrollBy(0,14);const rows=[...document.querySelectorAll(".stp[data-k]")];for(const r of rows){if(r===DR.row)continue;const b=r.getBoundingClientRect();if(y>b.top&&y<b.bottom){if(y<b.top+b.height/2)r.before(DR.row);else r.after(DR.row);break}}}
-function gup(){if(!DR)return;const order=[...document.querySelectorAll(".stp[data-k]")].map(r=>+r.dataset.k);DR=null;const l=mutItems(cur);const nl=order.map(k=>l[k]).filter(Boolean);if(nl.length===l.length){l.splice(0,l.length,...nl);save()}render(true)}
-document.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.closest(".stp .tx");if(!t||e.target.closest("a")||reo||cur<0)return;LP={x:e.clientX,y:e.clientY,t:setTimeout(()=>{LP=null;reo=true;render(true)},600)}});
-document.addEventListener("pointermove",e=>{if(LP&&(Math.abs(e.clientX-LP.x)>10||Math.abs(e.clientY-LP.y)>10)){clearTimeout(LP.t);LP=null}});
-["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,()=>{if(LP){clearTimeout(LP.t);LP=null}}));
+function dragStart(row,y){
+ const list=[...document.querySelectorAll(".stp[data-k]")];const idx=list.indexOf(row);if(idx<0)return;
+ const sy=window.scrollY;
+ const rects=list.map(r=>{const b=r.getBoundingClientRect();return{top:b.top+sy,mid:b.top+sy+b.height/2}});
+ DG={list,rects,idx,to:idx,y0:y,y:y,sy0:sy,row};
+ row.classList.add("lift");list.forEach(r=>{if(r!==row)r.classList.add("shift")});
+ document.body.classList.add("dragging");
+ if(navigator.vibrate)navigator.vibrate(12);
+ DG.raf=requestAnimationFrame(dragLoop)}
+function dragLoop(){
+ if(!DG)return;
+ const vh=window.innerHeight,y=DG.y;let sp=0;
+ if(y<120)sp=-Math.min(22,6+(120-y)/5);else if(y>vh-120)sp=Math.min(22,6+(y-(vh-120))/5);
+ if(sp)window.scrollBy(0,sp);
+ const dy=(DG.y-DG.y0)+(window.scrollY-DG.sy0);
+ DG.row.style.transform="translateY("+dy+"px) scale(1.02)";
+ const c=DG.rects[DG.idx].mid+dy;let to=0;
+ DG.rects.forEach((r,i)=>{if(i!==DG.idx&&r.mid<c)to++});
+ if(to!==DG.to){DG.to=to;DG.list.forEach((r,i)=>{if(i===DG.idx)return;let s=0;if(DG.idx<to&&i>DG.idx&&i<=to)s=DG.rects[i-1].top-DG.rects[i].top;else if(DG.idx>to&&i<DG.idx&&i>=to)s=DG.rects[i+1].top-DG.rects[i].top;r.style.transform=s?"translateY("+s+"px)":""})}
+ DG.raf=requestAnimationFrame(dragLoop)}
+function dragEnd(){
+ if(!DG)return;const g=DG;DG=null;cancelAnimationFrame(g.raf);document.body.classList.remove("dragging");
+ if(g.to!==g.idx){const l=mutItems(cur);const m=l.splice(g.idx,1)[0];l.splice(g.to,0,m);save()}
+ render(true)}
+function gStart(e){e.preventDefault();const g=e.currentTarget;try{g.setPointerCapture(e.pointerId)}catch(x){}TCH=false;dragStart(g.closest(".stp"),e.clientY);g.onpointermove=ev=>{if(DG)DG.y=ev.clientY};g.onpointerup=g.onpointercancel=()=>dragEnd()}
+document.addEventListener("touchstart",e=>{
+ if(DG||cur<0||e.touches.length!==1)return;
+ const t=e.target.closest&&e.target.closest(".stp .tx");
+ if(!t||e.target.closest("a"))return;
+ const row=t.closest(".stp"),tc=e.touches[0];
+ LPT={x:tc.clientX,y:tc.clientY,id:setTimeout(()=>{if(LPT){const y=LPT.y;LPT=null;TCH=true;dragStart(row,y)}},350)}
+},{passive:true});
+document.addEventListener("touchmove",e=>{
+ const tc=e.touches[0];
+ if(DG&&TCH){e.preventDefault();DG.y=tc.clientY;return}
+ if(LPT&&(Math.abs(tc.clientX-LPT.x)>8||Math.abs(tc.clientY-LPT.y)>8)){clearTimeout(LPT.id);LPT=null}
+},{passive:false});
+["touchend","touchcancel"].forEach(ev=>document.addEventListener(ev,()=>{if(LPT){clearTimeout(LPT.id);LPT=null}if(DG&&TCH){TCH=false;dragEnd()}}));
+document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".stp"))e.preventDefault()});
 function chk(i,k){const l=dayCl(i);l[k].ok=!l[k].ok;save();render(true)}
 function addc(i){const v=prompt("Nouvel élément de la checklist :");if(v&&v.trim()){dayCl(i).push({t:v.trim(),ok:false});save();render(true)}}
 function delc(i,k){if(confirm("Supprimer cet élément ?")){dayCl(i).splice(k,1);save();render(true)}}
@@ -197,7 +313,7 @@ function wcode(c){if(c==0)return"Ciel dégagé";if(c<=3)return"Nuageux";if(c<=48
 async function getWeather(i){if(WXC[i]!==undefined)return WXC[i];const d=dt(i);const diff=Math.round((d-new Date().setHours(0,0,0,0))/864e5);if(diff<0||diff>15){WXC[i]=null;return null}const x=D[i];const city=(x.z||x.v||"").replace(/,.*/,"");try{const g=await(await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name="+encodeURIComponent(city))).json();if(!g.results||!g.results[0]){WXC[i]=null;return null}const p=g.results[0];const ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");const w=await(await fetch("https://api.open-meteo.com/v1/forecast?latitude="+p.latitude+"&longitude="+p.longitude+"&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&start_date="+ds+"&end_date="+ds)).json();const q=w.daily;WXC[i]=wcode(q.weather_code[0])+" · "+Math.round(q.temperature_2m_min[0])+"° / "+Math.round(q.temperature_2m_max[0])+"° · précipitations "+q.precipitation_sum[0]+" mm ("+p.name+")";return WXC[i]}catch(e){WXC[i]=null;return null}}
 function wxFill(i){getWeather(i).then(t=>{const e=document.getElementById("wx");if(e&&cur===i)e.textContent=t?"Météo : "+t:""})}
 function aiCfg(){try{return JSON.parse(localStorage.getItem("voy-ai")||"{}")}catch(e){return{}}}
-function aiSettings(){const c=aiCfg();const k=prompt("Clé API Gemini (créée sur aistudio.google.com). Elle reste uniquement sur cet appareil.",c.key||"");if(k===null)return;const m=prompt("Modèle Gemini à utiliser",c.model||"gemini-3.8-flash");if(m===null)return;localStorage.setItem("voy-ai",JSON.stringify({key:k.trim(),model:(m||"").trim()||"gemini-3.8-flash"}));toast("Réglages IA enregistrés")}
+function aiSettings(){const c=aiCfg();const k=prompt("Clé API Gemini (créée sur aistudio.google.com). Elle reste sur cet appareil et sur les téléphones synchronisés (chiffrée).",c.key||"");if(k===null)return;const m=prompt("Modèle Gemini à utiliser",c.model||"gemini-3.8-flash");if(m===null)return;localStorage.setItem("voy-ai",JSON.stringify({key:k.trim(),model:(m||"").trim()||"gemini-3.8-flash"}));toast("Réglages IA enregistrés");pushKey()}
 function parseJ(t){t=String(t).trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();const a=t.indexOf("{"),b=t.lastIndexOf("}");return JSON.parse(t.slice(a,b+1))}
 async function aiCall(prompt,cfg){const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(cfg.model||"gemini-3.8-flash")+":generateContent?key="+encodeURIComponent(cfg.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.6}})});if(!r.ok){let m="";try{m=(await r.json()).error.message}catch(e){}throw new Error("Erreur "+r.status+(m?" : "+m:"")+(r.status==404?" (vérifiez le nom du modèle dans Réglages IA)":""))}const j=await r.json();const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];return parseJ(parts.map(p=>p.text||"").join(""))}
 async function aiRun(i,mode){
@@ -285,7 +401,6 @@ function renderDay(){
  const p=progOf(list);
  h+=`<div class="card ${alt?'alt':''}"><div class="dh"><div><div class="dn">Jour ${cur+1} · ${lab(d)}</div><div class="dt">${esc(x.t)}</div></div><div class="pg">${p[0]}/${p[1]}</div></div>`;
  if(alt)h+=`<div class="altbar"><b>Variante IA : ${esc(alt.name)}</b>${alt.summary?`<div>${esc(alt.summary)}</div>`:""}<div class="ab"><button class="mini" onclick="promote(${cur})">Utiliser comme plan principal</button><button class="mini" onclick="delalt(${cur})">Supprimer</button></div></div>`;
- if(reo)h+=`<div class="reo"><span>Réorganisation : glissez ⠿ ou touchez ▲ ▼</span><button class="mini" onclick="toggleReo()">Terminer</button></div>`;
  if(x.l0||x.l)h+=`<p class="plan" style="margin:4px 0 0">Temps de route : « fichier » = indiqué dans votre fichier, « estimé » = estimation de l'appli (le bouton Itinéraire donne le temps exact).</p>`;
  let lastC=null,si=-1;
  list.forEach((it,k)=>{const c=it.c||"";
@@ -293,9 +408,9 @@ function renderDay(){
    if(si===0){const o=x.r?x.r[0]:(cur>0?D[cur-1].n:"");h+=legHtml(o,c||zone,it.lm)}else h+=legHtml(lastC,c,it.lm);
    if(c)h+=`<div class="sec">${esc(c)}</div>`;
    lastC=c}
-  h+=`<div class="stp ${it.ok?'ok':''}" data-k="${k}">${reo?`<div class="grip" onpointerdown="gdown(event)">⠿</div>`:""}<input type="checkbox" ${it.ok?'checked':''} onchange="ftoggle(${cur},${k})"><div class="tx"><div>${it.time?`<b class="tm">${esc(it.time)}</b> `:""}${esc(it.t)}</div>${it.note?`<div class="nt">${esc(it.note)}</div>`:""}<div class="lk">${it.q?`<a target="_blank" href="${mp(it.q)}">Maps</a>`:""}<a target="_blank" href="${mp('restaurants '+(it.q||zone))}">Restos</a></div></div>${reo?`<div class="mv"><button class="edit" onclick="fmove(${cur},${k},-1)">▲</button><button class="edit" onclick="fmove(${cur},${k},1)">▼</button></div>`:`<button class="edit" onclick="fedit(${cur},${k})">✏️</button><button class="edit" onclick="fdel(${cur},${k})">🗑</button>`}</div>`});
+  h+=`<div class="stp ${it.ok?'ok':''}" data-k="${k}"><input type="checkbox" ${it.ok?'checked':''} onchange="ftoggle(${cur},${k})"><div class="tx"><div>${it.time?`<b class="tm">${esc(it.time)}</b> `:""}${esc(it.t)}</div>${it.note?`<div class="nt">${esc(it.note)}</div>`:""}<div class="lk">${it.q?`<a target="_blank" href="${mp(it.q)}">Maps</a>`:""}<a target="_blank" href="${mp('restaurants '+(it.q||zone))}">Restos</a></div></div><button class="edit" onclick="fedit(${cur},${k})">✏️</button><button class="edit" onclick="fdel(${cur},${k})">🗑</button><div class="grip" onpointerdown="gStart(event)">⠿</div></div>`});
+ h+=`<p class="plan" style="margin:8px 0 0">Pour déplacer une étape : maintenez-la appuyée, ou saisissez ⠿, puis glissez sans relâcher.</p>`;
  h+=`<button class="btn alt" onclick="fadd(${cur})">+ Ajouter une étape</button>`;
- h+=`<button class="btn alt" onclick="toggleReo()">${reo?"Terminer la réorganisation":"Réorganiser les étapes"}</button>`;
  if(x.r)h+=`<a class="btn" target="_blank" href="${rt(x.r[0],x.r[x.r.length-1])}">Itinéraire du jour</a>`;
  if(!alt&&st.plan)h+=`<button class="mini" onclick="freset(${cur})">Revenir au programme d'origine</button>`;
  h+=`</div>`;
@@ -326,6 +441,7 @@ ${st.undo?`<button class="btn alt" onclick="aiUndo(${cur})">Annuler la dernière
  wxFill(cur);
 }
 function render(keep){
+ if(DG)return;
  const y=keep?window.scrollY:0;
  tabs();
  if(cur==-1)renderPack();else if(cur==-2)renderTodo();else if(!D.length){document.getElementById("sub").textContent="";document.getElementById("view").innerHTML='<div class="card">Chargement du programme…</div>'}else renderDay();
@@ -334,6 +450,10 @@ function render(keep){
 (function(){try{const c=localStorage.getItem("voy-data");if(c)applyData(JSON.parse(c))}catch(e){}initCur();render();loadData(true).then(ok=>{if(ok){if(!S.init){initCur();S.init=1}if(cur>=D.length)cur=0;S.slot=slot();save();render(true)}})})();
 checkRem();
 setInterval(checkRem,30000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoCheck()});
+setInterval(autoCheck,300000);
+setInterval(()=>{if(SYNC.on&&SYNC.ready&&Object.keys(PEND).length)flush()},15000);
+window.addEventListener("online",()=>{if(SYNC.on)syncStart()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){autoCheck();if(SYNC.on&&SYNC.es&&SYNC.es.readyState===2)syncStart()}});
+if(!syncJoinFromHash())syncStart();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
