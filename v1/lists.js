@@ -1,0 +1,37 @@
+/* Voyage 0.2 - module Listes : valise (avec suggestions) et tâches. */
+addStrings({
+fr:{l_add:"Ajouter",l_item:"Nouvel élément",l_edit:"Modifier l'élément (vide = supprimer)",l_cat:"Ajouter une catégorie",l_cat_q:"Nom de la catégorie",l_cat_edit:"Renommer la catégorie (vide = supprimer)",l_uncheck:"Tout décocher",l_sug:"Suggestions selon mon voyage",l_sug_t:"Suggestions de valise",l_sug_p:"Selon la saison, la durée, les activités du programme et le pays. Décochez ce dont vous n'avez pas besoin.",l_sug_none:"Votre valise couvre déjà tout ce que je suggère.",l_sug_add:"Ajouter à ma valise",l_sug_cat:"✨ Suggestions",l_done:"{a}/{b} faits",f_pack:"Valise"},
+en:{l_add:"Add",l_item:"New item",l_edit:"Edit item (empty = delete)",l_cat:"Add a category",l_cat_q:"Category name",l_cat_edit:"Rename category (empty = delete)",l_uncheck:"Uncheck all",l_sug:"Suggestions for my trip",l_sug_t:"Packing suggestions",l_sug_p:"Based on the season, the length, the activities in your itinerary and the country. Untick what you don't need.",l_sug_none:"Your packing list already covers everything I suggest.",l_sug_add:"Add to my packing list",l_sug_cat:"✨ Suggestions",l_done:"{a}/{b} done",f_pack:"Packing list"}});
+MOD.pack={name:"f_pack",view:tr=>vList(tr,"pack")};MOD.todo={name:"f_todo",view:tr=>vList(tr,"todo")};
+function defList(kind){const fr=LANG==="fr";
+ if(kind==="todo")return[{n:fr?"🛒 Courses":"🛒 Shopping",i:[]},{n:fr?"📌 À faire":"📌 To do",i:[]},{n:fr?"💡 Pense-bête":"💡 Reminders",i:[]}];
+ const P=fr?[["🔌 Électronique",["Adaptateur de prise","Chargeur et câbles","Batterie externe","Écouteurs"]],["💊 Santé",["Médicaments habituels","Pansements","Crème solaire"]],["👕 Vêtements",["Sous-vêtements","Chaussures confortables","Veste imperméable"]],["🧴 Toilette",["Brosse à dents","Dentifrice","Shampoing"]],["⭐ Indispensable",["Papiers d'identité","Carte bancaire","Billets et réservations"]]]:[["🔌 Electronics",["Plug adapter","Charger and cables","Power bank","Earphones"]],["💊 Health",["Usual medication","Plasters","Sunscreen"]],["👕 Clothes",["Underwear","Comfortable shoes","Rain jacket"]],["🧴 Toiletries",["Toothbrush","Toothpaste","Shampoo"]],["⭐ Essentials",["ID documents","Bank card","Tickets and bookings"]]];
+ return P.map(c=>({n:c[0],i:c[1].map(x=>({t:x,ok:false}))}))}
+function LL(kind){const tr=TR();if(!tr[kind])tr[kind]=defList(kind);return tr[kind]}
+function vList(tr,kind){const L=LL(kind);let tot=0,dn=0;L.forEach(c=>c.i.forEach(x=>{tot++;if(x.ok)dn++}));
+ return`<div class="card"><div class="bar" style="margin:0"><i style="width:${tot?Math.round(dn/tot*100):0}%"></i></div><small>${t("l_done",{a:dn,b:tot})}</small></div>`+(kind==="pack"?`<button class="btn" onclick="sugOpen()">✨ ${t("l_sug")}</button>`:"")+
+ L.map((c,ci)=>`<div class="card"><div class="lh tap" onclick="lCatEdit('${kind}',${ci})"><b>${esc(c.n)}</b><small>${c.i.filter(x=>x.ok).length}/${c.i.length}</small></div>${c.i.map((x,ii)=>`<div class="li ${x.ok?"ok":""}"><button class="ck" onclick="lTog('${kind}',${ci},${ii})">${x.ok?"✓":""}</button><span onclick="lEdit('${kind}',${ci},${ii})">${esc(x.t)}</span></div>`).join("")}<button class="la" onclick="lAdd('${kind}',${ci})">+ ${t("l_add")}</button></div>`).join("")+
+ `<button class="btn alt" onclick="lCat('${kind}')">+ ${t("l_cat")}</button><button class="btn alt" onclick="lUnc('${kind}')">${t("l_uncheck")}</button>`}
+function lTog(k,c,i){const x=LL(k)[c].i[i];x.ok=!x.ok;persist()}
+function lAdd(k,c){const v=prompt(t("l_item"));if(v&&v.trim()){LL(k)[c].i.push({t:v.trim(),ok:false});persist()}}
+function lEdit(k,c,i){const L=LL(k)[c].i,v=prompt(t("l_edit"),L[i].t);if(v===null)return;if(v.trim())L[i].t=v.trim();else L.splice(i,1);persist()}
+function lCat(k){const v=prompt(t("l_cat_q"));if(v&&v.trim()){LL(k).push({n:v.trim(),i:[]});persist()}}
+function lCatEdit(k,c){const L=LL(k),v=prompt(t("l_cat_edit"),L[c].n);if(v===null)return;if(v.trim())L[c].n=v.trim();else if(confirm(t("del_ok")))L.splice(c,1);persist()}
+function lUnc(k){LL(k).forEach(c=>c.i.forEach(x=>x.ok=false));persist()}
+function sugList(tr){const out=[],L=LANG==="fr"?0:1,txt=nz(tr.days.map(d=>[d.t,d.h,d.n,(d.s||[]).map(o=>o.t+" "+(o.note||"")).join(" ")].join(" ")).join(" ")),mo=dayDate(tr,0).getMonth(),cc=tr.cc||"";
+ const add=(c,a)=>a.forEach(p=>out.push({c:c[L],t:p[L]})),kw=(re,c,a)=>{if(re.test(txt))add(c,a)};
+ if(mo>=10||mo<=2)add(["Froid","Cold"],[["Gants","Gloves"],["Bonnet","Beanie"],["Écharpe chaude","Warm scarf"],["Manteau chaud","Warm coat"],["Baume à lèvres","Lip balm"]]);else if(mo>=5&&mo<=8)add(["Chaleur","Heat"],[["Crème solaire","Sunscreen"],["Chapeau ou casquette","Hat or cap"],["Gourde","Water bottle"]]);else add(["Mi-saison","Mild season"],[["Veste imperméable","Rain jacket"],["Parapluie compact","Compact umbrella"]]);
+ if(tr.n>7)add(["Longue durée","Long trip"],[["Lessive en sachets","Laundry sachets"],["Sac à linge sale","Laundry bag"]]);
+ kw(/rando|trek|hik|sentier|wanderweg|gorge|cascade|waterfall/,["Randonnée","Hiking"],[["Chaussures de marche","Hiking shoes"],["Sac à dos léger","Light backpack"],["Pansements","Plasters"]]);
+ kw(/therme|spa |piscine|pool|baignade|swim|lac |lake|plage|beach|sauna/,["Eau","Water"],[["Maillot de bain","Swimsuit"],["Serviette microfibre","Microfibre towel"],["Tongs","Flip-flops"]]);
+ kw(/ski|neige|snow|luge|raquette/,["Neige","Snow"],[["Tenue de ski","Ski outfit"],["Lunettes de ski","Ski goggles"],["Sous-vêtements thermiques","Thermal underwear"]]);
+ kw(/opera|concert|theatre|gastronom|fine dining/,["Soirées","Evenings"],[["Tenue habillée","Smart outfit"]]);
+ kw(/velo|bike|cycl|vtt/,["Vélo","Cycling"],[["Casque","Helmet"],["Gants de vélo","Cycling gloves"]]);
+ if(["CH","SE","NO","DK","PL","CZ","HU","GB","US","CA","JP","TR","MA","AU","RO","BG"].includes(cc))add(["Argent","Money"],[["Un peu d'espèces en devise locale","Some cash in local currency"],["Carte bancaire sans frais à l'étranger","Bank card without foreign fees"]]);
+ if(["GB","US","CA","JP","AU","CH"].includes(cc))add(["Prises","Plugs"],[["Adaptateur de prise","Plug adapter"]]);
+ const have=LL("pack").flatMap(c=>c.i.map(x=>nz(x.t)));return out.filter(s=>!have.some(h=>h&&(h.includes(nz(s.t))||nz(s.t).includes(h))))}
+let SUG=[];
+function sugOpen(){SUG=sugList(TR());
+ sheet(`<h3>${t("l_sug_t")}</h3>`+(SUG.length?`<p class="note">${t("l_sug_p")}</p>`+SUG.map((s,k)=>`<label class="tmc" style="margin:6px 16px"><input type="checkbox" class="lsg" data-k="${k}" checked>${esc(s.t)} <small style="color:var(--mut)">· ${esc(s.c)}</small></label>`).join("")+`<button class="btn" onclick="sugAdd()">${t("l_sug_add")}</button>`:`<p class="note">${t("l_sug_none")}</p>`)+`<button class="btn alt" onclick="closeSheet()">${t("cancel")}</button>`)}
+function sugAdd(){const a=[...document.querySelectorAll(".lsg")].filter(x=>x.checked).map(x=>SUG[+x.dataset.k]);if(!a.length)return;const L=LL("pack");let c=L.find(x=>x.n===t("l_sug_cat"));if(!c){c={n:t("l_sug_cat"),i:[]};L.push(c)}a.forEach(s=>c.i.push({t:s.t,ok:false}));closeSheet();persist()}
+(function(){const s=document.createElement("style");s.textContent=`.lh{display:flex;justify-content:space-between;align-items:center;padding-bottom:6px}.li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ln)}.li span{flex:1;cursor:pointer}.li.ok span{text-decoration:line-through;color:var(--mut)}.la{border:0;background:none;color:var(--g2);font-weight:700;padding:10px 0 2px;font-size:14px}`;document.head.appendChild(s)})();

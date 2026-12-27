@@ -1,16 +1,27 @@
-/* Voyage 0.1 - fondation : langues par téléphone, voyages multiples, devise par téléphone, présentation. */
-const VER="0.1",P="vp1-";
+/* Voyage 0.2 - noyau : langues et devises par téléphone, voyages multiples, modules (programme, listes). */
+const VER="0.2",P="vp1-";
 const LS={get(k,d){try{const v=localStorage.getItem(P+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){localStorage.setItem(P+k,JSON.stringify(v))}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const uid=()=>"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const MOD={};
+function addStrings(o){for(const l in o)I18N[l]=Object.assign(I18N[l]||{},o[l])}
+addStrings({fr:{f_plan:"Programme",f_todo:"Tâches",nav_t:"Navigation par défaut",nav_maps:"Google Maps",nav_waze:"Waze",nav_apple:"Plans (Apple)"},en:{f_plan:"Itinerary",f_todo:"Tasks",nav_t:"Default navigation",nav_maps:"Google Maps",nav_waze:"Waze",nav_apple:"Apple Maps"}});
+const nz=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const TR=()=>ST.trips.find(x=>x.id===V.tid);
+function dayDate(tr,i){const d=new Date(tr.start+"T00:00:00");d.setDate(d.getDate()+i);return d}
+function todayIdx(tr){const a=new Date(tr.start+"T00:00:00"),n=new Date();n.setHours(0,0,0,0);const d=Math.round((n-a)/864e5);return d>=0&&d<tr.n?d:0}
+function navPlace(q){const e=encodeURIComponent(q),p=ST.set.nav||"maps";return p==="waze"?"https://waze.com/ul?q="+e+"&navigate=yes":p==="apple"?"https://maps.apple.com/?q="+e:"https://www.google.com/maps/search/?api=1&query="+e}
+function navName(){return t("nav_"+(ST.set.nav||"maps"))}
+function persist(){save();render()}
+function openSub(k){V.sub=k;render();$("main").scrollTop=0}
 const CUR=["EUR","USD","GBP","CHF","CAD","AUD","JPY","CNY","SEK","NOK","DKK","PLN","CZK","HUF","RON","TRY","MAD","BRL","MXN","INR","KRW","ZAR","AED","NZD","SGD","HKD","ILS","THB"];
 const EURS="AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split(" ");
 const R2C={US:"USD",GB:"GBP",CH:"CHF",CA:"CAD",AU:"AUD",JP:"JPY",CN:"CNY",SE:"SEK",NO:"NOK",DK:"DKK",PL:"PLN",CZ:"CZK",HU:"HUF",RO:"RON",TR:"TRY",MA:"MAD",BR:"BRL",MX:"MXN",IN:"INR",KR:"KRW",ZA:"ZAR",AE:"AED",NZ:"NZD",SG:"SGD",HK:"HKD",IL:"ILS",TH:"THB"};
 function defSet(){const nl=navigator.language||"fr",l=nl.slice(0,2).toLowerCase();let rg="";try{rg=new Intl.Locale(nl).region||""}catch(e){}
  return{lang:I18N[l]?l:"en",dcur:EURS.includes(rg)?"EUR":(R2C[rg]||"EUR"),dmode:"both"}}
 const ST={trips:LS.get("trips",[]),set:Object.assign(defSet(),LS.get("set",{})),ob:LS.get("ob",0)};
-const V={scr:ST.ob?"home":"ob",tid:null,seg:1,slide:0};
+const V={scr:ST.ob?"home":"ob",tid:null,seg:1,slide:0,sub:null,pd:null,mine:0};
 function save(){LS.set("trips",ST.trips);LS.set("set",ST.set)}
 let FX=LS.get("fx",null)||{d:"",r:{EUR:1}};
 async function fxLoad(){const td=new Date().toISOString().slice(0,10);if(FX.d===td)return;
@@ -21,10 +32,11 @@ function money(a,c){const d=ST.set.dcur;if(c===d)return fmt(a,c);const v=conv(a,
 function toast(m){const e=document.createElement("div");e.textContent=m;e.style.cssText="position:absolute;bottom:96px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90%;text-align:center";$("app").appendChild(e);setTimeout(()=>e.remove(),2600)}
 function sheet(h){$("sheet").innerHTML="<div>"+h+"</div>";$("sheet").classList.add("on")}
 function closeSheet(){$("sheet").classList.remove("on");$("sheet").innerHTML=""}
-function go(s,id){V.scr=s;if(id!==undefined)V.tid=id;render();$("main").scrollTop=0}
+function go(s,id){V.scr=s;V.sub=null;V.pd=null;if(id!==undefined)V.tid=id;render();$("main").scrollTop=0}
 function setL(l){ST.set.lang=l;save();render()}
 function setC(c){ST.set.dcur=c;save();render()}
 function setM(m){ST.set.dmode=m;save();render()}
+function setN(n){ST.set.nav=n;save();render()}
 function status(tr){const a=new Date(tr.start+"T00:00:00"),n=new Date();n.setHours(0,0,0,0);const d=Math.round((n-a)/864e5);if(d>=tr.n)return{k:"g",s:t("s_past")};if(d>=0)return{k:"",s:t("s_now",{d:d+1}),p:Math.round((d+1)/tr.n*100)};return{k:"b",s:t("s_in",{n:-d})}}
 function range(tr){const a=new Date(tr.start+"T00:00:00"),b=new Date(a);b.setDate(b.getDate()+tr.n-1);return dfmt(a,{day:"numeric",month:"short"})+" → "+dfmt(b,{day:"numeric",month:"short",year:"numeric"})}
 function vOb(){const i=V.slide;return`<div class="ob"><div class="big">${["🧳","🗓","👫"][i]}</div><h2>${t("ob"+(i+1)+"t")}</h2><p>${t("ob"+(i+1)+"p")}</p><div class="dots">${[0,1,2].map(j=>`<i class="${j===i?"on":""}"></i>`).join("")}</div><button onclick="obNext()">${i<2?t("next"):t("start")}</button><a onclick="obDone()">${t("skip")}</a>${i===0?`<select onchange="setL(this.value)">${LANGS.map(l=>`<option value="${l[0]}" ${l[0]===LANG?"selected":""}>${l[1]}</option>`).join("")}</select>`:""}</div>`}
@@ -33,11 +45,12 @@ function obDone(){ST.ob=1;LS.set("ob",1);go("home")}
 function vHome(){const l=ST.trips.slice().sort((a,b)=>a.start.localeCompare(b.start));
  return`<div class="hero"><button class="gear" onclick="go('set')">⚙️</button><small>${t("hello")}</small><h1>${t("mytrips")}</h1><small>${t("tripsN",{n:l.length})}</small></div>`+
  (l.length?l.map(tr=>{const s=status(tr);return`<div class="card trip" onclick="go('trip','${tr.id}')"><div class="em">${flagOf(tr.cc)}</div><div class="tx"><b>${esc(tr.name)}</b><small>${esc(range(tr))} · ${t("days",{n:tr.n})}</small>${s.p!=null?`<div class="bar"><i style="width:${s.p}%"></i></div>`:""}</div><span class="chip ${s.k}">${esc(s.s)}</span></div>`}).join(""):`<p class="note">${t("none")}</p>`)+`<button class="btn" onclick="tripForm()">${t("newtrip")}</button>`}
-const FEAT=[[["🎫","f_res","0.2"],["🧳","f_pack","0.2"],["💶","f_budget","0.4"],["📥","f_tix","0.3"]],[["☀️","f_today","0.2"],["💶","f_exp","0.4"],["🗺","f_map","0.4"],["📥","f_tix","0.3"]],[["📖","f_journal","0.4"],["📊","f_bilan","0.4"],["🖨","f_export","0.4"],["📅","f_cal","0.4"]]];
-function vTrip(){const tr=ST.trips.find(x=>x.id===V.tid);if(!tr){V.scr="home";return vHome()}const s=status(tr);
+const FEAT=[[["📅","f_plan","0.2","plan"],["🎫","f_res","0.2","res"],["🧳","f_pack","0.2","pack"],["📌","f_todo","0.2","todo"],["📥","f_tix","0.3"],["💶","f_budget","0.4"]],[["☀️","f_today","0.2","today"],["📅","f_plan","0.2","plan"],["📌","f_todo","0.2","todo"],["💶","f_exp","0.4"],["🗺","f_map","0.4"],["📥","f_tix","0.3"]],[["📖","f_journal","0.4"],["📊","f_bilan","0.4"],["🖨","f_export","0.4"],["📅","f_cal","0.4"]]];
+function vSub(tr){const m=MOD[V.sub];return`<div class="hero"><button class="gear" style="inset-inline-start:14px;inset-inline-end:auto" onclick="V.sub=null;render()">‹</button><div class="hl" style="margin-top:34px"><b>${flagOf(tr.cc)}</b><span>${esc(tr.name)}</span></div><h1>${t(m.name)}</h1></div>`+m.view(tr)}
+function vTrip(){const tr=TR();if(!tr){V.scr="home";return vHome()}if(V.sub&&MOD[V.sub])return vSub(tr);const s=status(tr);
  return`<div class="hero"><button class="gear" style="inset-inline-start:14px;inset-inline-end:auto" onclick="go('home')">‹</button><div class="hl tap" style="margin-top:34px" onclick="pickCountry('${tr.id}')"><b>${flagOf(tr.cc)}</b><span>${tr.cc?esc(cname(tr.cc)):t("choose_country")}</span></div><h1 class="tap" onclick="renameTrip('${tr.id}')">${esc(tr.name)}</h1><small class="tap" onclick="tripForm('${tr.id}')">📅 ${esc(range(tr))} · ${t("days",{n:tr.n})} · ${esc(s.s)}</small></div>
 <div class="seg">${[0,1,2].map(i=>`<button class="${V.seg===i?"on":""}" onclick="V.seg=${i};render()">${t(["before","during","after"][i])}</button>`).join("")}</div>
-<div class="grid">${FEAT[V.seg].map(f=>`<div class="lock" onclick="toast(t('avail',{v:'${f[2]}'}))"><span>${f[0]}</span><b>${t(f[1])}</b><small>v${f[2]}</small></div>`).join("")}</div>`}
+<div class="grid">${FEAT[V.seg].map(f=>f[3]&&MOD[f[3]]?`<div onclick="openSub('${f[3]}')"><span>${f[0]}</span><b>${t(f[1])}</b></div>`:`<div class="lock" onclick="toast(t('avail',{v:'${f[2]}'}))"><span>${f[0]}</span><b>${t(f[1])}</b><small>v${f[2]}</small></div>`).join("")}</div>`}
 function pickCountry(id){const tr=ST.trips.find(x=>x.id===id);sheet(`<h3>${t("country")}</h3><label class="lbl">${t("choose_country")}</label>${cSel("pc",tr.cc)}<button class="btn" onclick="setCountry('${id}')">${t("save")}</button><button class="btn alt" onclick="closeSheet()">${t("cancel")}</button>`)}
 function setCountry(id){const tr=ST.trips.find(x=>x.id===id);tr.cc=$("pc").value;save();closeSheet();render()}
 function renameTrip(id){const tr=ST.trips.find(x=>x.id===id),v=prompt(t("title_q"),tr.name);if(v&&v.trim()){tr.name=v.trim();save();render()}}
@@ -58,8 +71,8 @@ function vPrem(){const R=[["r1","✓","✓"],["r2","3","unl"],["r3","—","✓"]
 <button class="btn" onclick="toast(t('soon'))">${t("trial")}</button><p class="note">${t("mock")}</p><p class="note">${t("promo_q")} <b style="color:var(--g2);cursor:pointer" onclick="toast(t('soon'))">${t("promo_cta")}</b></p>`}
 function pl(e){document.querySelectorAll(".plan").forEach(p=>p.classList.remove("on"));e.classList.add("on")}
 function vSet(){const s=ST.set,o=s.dcur==="EUR"?"USD":"EUR",opt=(a,v)=>a.map(x=>`<option value="${x[0]}" ${x[0]===v?"selected":""}>${esc(x[1])}</option>`).join("");
- return`<div class="hero"><small>${t("app")}</small><h1>${t("settings")}</h1></div><label class="lbl">${t("language")}</label><select class="in" onchange="setL(this.value)">${opt(LANGS,s.lang)}</select><p class="note">${t("lang_note")}</p><label class="lbl">${t("dcur")}</label><select class="in" onchange="setC(this.value)">${opt(CUR.map(u=>[u,u]),s.dcur)}</select><label class="lbl">${t("dmode")}</label><select class="in" onchange="setM(this.value)">${opt([["mine",t("m_mine")],["both",t("m_both")],["orig",t("m_orig")]],s.dmode)}</select><div class="card"><small>${t("preview")}</small><div style="font-size:20px;font-weight:800;margin-top:4px">${esc(money(100,o))}</div></div><p class="note">${t("local_note")}</p><p class="note">${t("version")} ${VER}</p>`}
+ return`<div class="hero"><small>${t("app")}</small><h1>${t("settings")}</h1></div><label class="lbl">${t("language")}</label><select class="in" onchange="setL(this.value)">${opt(LANGS,s.lang)}</select><p class="note">${t("lang_note")}</p><label class="lbl">${t("dcur")}</label><select class="in" onchange="setC(this.value)">${opt(CUR.map(u=>[u,u]),s.dcur)}</select><label class="lbl">${t("dmode")}</label><select class="in" onchange="setM(this.value)">${opt([["mine",t("m_mine")],["both",t("m_both")],["orig",t("m_orig")]],s.dmode)}</select><label class="lbl">${t("nav_t")}</label><select class="in" onchange="setN(this.value)">${opt([["maps",t("nav_maps")],["waze",t("nav_waze")],["apple",t("nav_apple")]],s.nav||"maps")}</select><div class="card"><small>${t("preview")}</small><div style="font-size:20px;font-weight:800;margin-top:4px">${esc(money(100,o))}</div></div><p class="note">${t("local_note")}</p><p class="note">${t("version")} ${VER}</p>`}
 function render(){setLang(ST.set.lang);document.title=t("app");const n=$("nav");n.style.display=V.scr==="ob"?"none":"flex";
  $("main").innerHTML=({ob:vOb,home:vHome,trip:vTrip,prem:vPrem,set:vSet}[V.scr]||vHome)();
  n.innerHTML=[["home","🏠","nav1"],["prem","✨","nav2"],["set","⚙️","nav3"]].map(x=>`<button class="${V.scr===x[0]||(x[0]==="home"&&V.scr==="trip")?"on":""}" onclick="go('${x[0]}')"><span>${x[1]}</span>${t(x[2])}</button>`).join("")}
-render();fxLoad();
+function boot(){render();fxLoad()}
