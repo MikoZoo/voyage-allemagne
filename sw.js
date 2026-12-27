@@ -1,5 +1,5 @@
-const C="voyage-v2";
-const F=["./","./index.html","./manifest.json","./data.json"];
+const C="voyage-v3";
+const F=["./","./index.html","./style.css","./pack.js","./manifest.json","./data.json"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)).catch(()=>{}))});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{
