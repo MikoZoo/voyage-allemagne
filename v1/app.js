@@ -1,5 +1,6 @@
-/* Voyage 0.2 - noyau : langues et devises par téléphone, voyages multiples, modules (programme, listes). */
-const VER="0.2",P="vp1-";
+/* Voyage 0.3 - noyau : langues et devises par téléphone, voyages multiples, modules (programme, listes, billets, synchro). */
+const VER="0.3",P="vp1-";
+const HK={save:[],set:[],boot:[]};
 const LS={get(k,d){try{const v=localStorage.getItem(P+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){localStorage.setItem(P+k,JSON.stringify(v))}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -20,9 +21,10 @@ const EURS="AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split("
 const R2C={US:"USD",GB:"GBP",CH:"CHF",CA:"CAD",AU:"AUD",JP:"JPY",CN:"CNY",SE:"SEK",NO:"NOK",DK:"DKK",PL:"PLN",CZ:"CZK",HU:"HUF",RO:"RON",TR:"TRY",MA:"MAD",BR:"BRL",MX:"MXN",IN:"INR",KR:"KRW",ZA:"ZAR",AE:"AED",NZ:"NZD",SG:"SGD",HK:"HKD",IL:"ILS",TH:"THB"};
 function defSet(){const nl=navigator.language||"fr",l=nl.slice(0,2).toLowerCase();let rg="";try{rg=new Intl.Locale(nl).region||""}catch(e){}
  return{lang:I18N[l]?l:"en",dcur:EURS.includes(rg)?"EUR":(R2C[rg]||"EUR"),dmode:"both"}}
-const ST={trips:LS.get("trips",[]),set:Object.assign(defSet(),LS.get("set",{})),ob:LS.get("ob",0)};
+const ST={trips:LS.get("trips",[]),set:Object.assign(defSet(),LS.get("set",{})),ob:LS.get("ob",0),dead:LS.get("dead",[])};
 const V={scr:ST.ob?"home":"ob",tid:null,seg:1,slide:0,sub:null,pd:null,mine:0};
-function save(){LS.set("trips",ST.trips);LS.set("set",ST.set)}
+function saveLocal(){LS.set("trips",ST.trips);LS.set("set",ST.set);LS.set("dead",ST.dead)}
+function save(){saveLocal();HK.save.forEach(f=>f())}
 let FX=LS.get("fx",null)||{d:"",r:{EUR:1}};
 async function fxLoad(){const td=new Date().toISOString().slice(0,10);if(FX.d===td)return;
  for(const u of["https://api.frankfurter.dev/v1/latest?base=EUR","https://api.frankfurter.app/latest?from=EUR"]){try{const r=await fetch(u);if(!r.ok)continue;const j=await r.json();if(j&&j.rates){j.rates.EUR=1;FX={d:td,r:j.rates};LS.set("fx",FX);render();return}}catch(e){}}}
@@ -45,7 +47,7 @@ function obDone(){ST.ob=1;LS.set("ob",1);go("home")}
 function vHome(){const l=ST.trips.slice().sort((a,b)=>a.start.localeCompare(b.start));
  return`<div class="hero"><button class="gear" onclick="go('set')">⚙️</button><small>${t("hello")}</small><h1>${t("mytrips")}</h1><small>${t("tripsN",{n:l.length})}</small></div>`+
  (l.length?l.map(tr=>{const s=status(tr);return`<div class="card trip" onclick="go('trip','${tr.id}')"><div class="em">${flagOf(tr.cc)}</div><div class="tx"><b>${esc(tr.name)}</b><small>${esc(range(tr))} · ${t("days",{n:tr.n})}</small>${s.p!=null?`<div class="bar"><i style="width:${s.p}%"></i></div>`:""}</div><span class="chip ${s.k}">${esc(s.s)}</span></div>`}).join(""):`<p class="note">${t("none")}</p>`)+`<button class="btn" onclick="tripForm()">${t("newtrip")}</button>`}
-const FEAT=[[["📅","f_plan","0.2","plan"],["🎫","f_res","0.2","res"],["🧳","f_pack","0.2","pack"],["📌","f_todo","0.2","todo"],["📥","f_tix","0.3"],["💶","f_budget","0.4"]],[["☀️","f_today","0.2","today"],["📅","f_plan","0.2","plan"],["📌","f_todo","0.2","todo"],["💶","f_exp","0.4"],["🗺","f_map","0.4"],["📥","f_tix","0.3"]],[["📖","f_journal","0.4"],["📊","f_bilan","0.4"],["🖨","f_export","0.4"],["📅","f_cal","0.4"]]];
+const FEAT=[[["📅","f_plan","0.2","plan"],["🎫","f_res","0.2","res"],["🧳","f_pack","0.2","pack"],["📌","f_todo","0.2","todo"],["📥","f_tix","0.3","tix"],["💶","f_budget","0.4"]],[["☀️","f_today","0.2","today"],["📅","f_plan","0.2","plan"],["📌","f_todo","0.2","todo"],["💶","f_exp","0.4"],["🗺","f_map","0.4"],["📥","f_tix","0.3","tix"]],[["📖","f_journal","0.4"],["📊","f_bilan","0.4"],["🖨","f_export","0.4"],["📅","f_cal","0.4"]]];
 function vSub(tr){const m=MOD[V.sub];return`<div class="hero"><button class="gear" style="inset-inline-start:14px;inset-inline-end:auto" onclick="V.sub=null;render()">‹</button><div class="hl" style="margin-top:34px"><b>${flagOf(tr.cc)}</b><span>${esc(tr.name)}</span></div><h1>${t(m.name)}</h1></div>`+m.view(tr)}
 function vTrip(){const tr=TR();if(!tr){V.scr="home";return vHome()}if(V.sub&&MOD[V.sub])return vSub(tr);const s=status(tr);
  return`<div class="hero"><button class="gear" style="inset-inline-start:14px;inset-inline-end:auto" onclick="go('home')">‹</button><div class="hl tap" style="margin-top:34px" onclick="pickCountry('${tr.id}')"><b>${flagOf(tr.cc)}</b><span>${tr.cc?esc(cname(tr.cc)):t("choose_country")}</span></div><h1 class="tap" onclick="renameTrip('${tr.id}')">${esc(tr.name)}</h1><small class="tap" onclick="tripForm('${tr.id}')">📅 ${esc(range(tr))} · ${t("days",{n:tr.n})} · ${esc(s.s)}</small></div>
@@ -63,7 +65,7 @@ function tripSave(id){const name=$("f1").value.trim(),start=$("f3").value,n=Math
  const o={name,cc:$("f2").value,start,n,cur:$("f5").value,people:$("f6").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8)};if(!o.people.length)o.people=[t("people_ph")];
  if(id){const tr=ST.trips.find(x=>x.id===id);Object.assign(tr,o);adjust(tr)}else{const tr=Object.assign({id:uid(),days:[],created:Date.now()},o);adjust(tr);ST.trips.push(tr);V.tid=tr.id;V.scr="trip";V.seg=status(tr).k==="b"?0:1}
  save();closeSheet();render()}
-function tripDel(id){if(!confirm(t("del_ok")))return;ST.trips=ST.trips.filter(x=>x.id!==id);save();closeSheet();go("home")}
+function tripDel(id){if(!confirm(t("del_ok")))return;ST.trips=ST.trips.filter(x=>x.id!==id);if(!ST.dead.includes(id))ST.dead.push(id);save();closeSheet();go("home")}
 function vPrem(){const R=[["r1","✓","✓"],["r2","3","unl"],["r3","—","✓"],["r4","basic","full"],["r5","—","✓"],["r6","—","✓"],["r7","—","✓"],["r8","—","✓"]],c=x=>["unl","basic","full"].includes(x)?t(x):x;
  return`<div class="pw"><div style="font-size:42px">✨</div><h2>${t("ptitle")}</h2><p>${t("psub")}</p></div><table><tr><th></th><th>${t("free")}</th><th>${t("prem")}</th></tr>${R.map(r=>`<tr><td>${t(r[0])}</td><td>${c(r[1])}</td><td>${c(r[2])}</td></tr>`).join("")}</table>
 <div class="plan on" onclick="pl(this)"><div><b>${t("p_year")}</b> <span class="rib">${t("best")}</span><small>${t("p_year_d")}</small></div><div class="p">29,99 €<small>${t("per_year")}</small></div></div>
@@ -71,8 +73,8 @@ function vPrem(){const R=[["r1","✓","✓"],["r2","3","unl"],["r3","—","✓"]
 <button class="btn" onclick="toast(t('soon'))">${t("trial")}</button><p class="note">${t("mock")}</p><p class="note">${t("promo_q")} <b style="color:var(--g2);cursor:pointer" onclick="toast(t('soon'))">${t("promo_cta")}</b></p>`}
 function pl(e){document.querySelectorAll(".plan").forEach(p=>p.classList.remove("on"));e.classList.add("on")}
 function vSet(){const s=ST.set,o=s.dcur==="EUR"?"USD":"EUR",opt=(a,v)=>a.map(x=>`<option value="${x[0]}" ${x[0]===v?"selected":""}>${esc(x[1])}</option>`).join("");
- return`<div class="hero"><small>${t("app")}</small><h1>${t("settings")}</h1></div><label class="lbl">${t("language")}</label><select class="in" onchange="setL(this.value)">${opt(LANGS,s.lang)}</select><p class="note">${t("lang_note")}</p><label class="lbl">${t("dcur")}</label><select class="in" onchange="setC(this.value)">${opt(CUR.map(u=>[u,u]),s.dcur)}</select><label class="lbl">${t("dmode")}</label><select class="in" onchange="setM(this.value)">${opt([["mine",t("m_mine")],["both",t("m_both")],["orig",t("m_orig")]],s.dmode)}</select><label class="lbl">${t("nav_t")}</label><select class="in" onchange="setN(this.value)">${opt([["maps",t("nav_maps")],["waze",t("nav_waze")],["apple",t("nav_apple")]],s.nav||"maps")}</select><div class="card"><small>${t("preview")}</small><div style="font-size:20px;font-weight:800;margin-top:4px">${esc(money(100,o))}</div></div><p class="note">${t("local_note")}</p><p class="note">${t("version")} ${VER}</p>`}
+ return`<div class="hero"><small>${t("app")}</small><h1>${t("settings")}</h1></div><label class="lbl">${t("language")}</label><select class="in" onchange="setL(this.value)">${opt(LANGS,s.lang)}</select><p class="note">${t("lang_note")}</p><label class="lbl">${t("dcur")}</label><select class="in" onchange="setC(this.value)">${opt(CUR.map(u=>[u,u]),s.dcur)}</select><label class="lbl">${t("dmode")}</label><select class="in" onchange="setM(this.value)">${opt([["mine",t("m_mine")],["both",t("m_both")],["orig",t("m_orig")]],s.dmode)}</select><label class="lbl">${t("nav_t")}</label><select class="in" onchange="setN(this.value)">${opt([["maps",t("nav_maps")],["waze",t("nav_waze")],["apple",t("nav_apple")]],s.nav||"maps")}</select>${HK.set.map(f=>f()).join("")}<div class="card"><small>${t("preview")}</small><div style="font-size:20px;font-weight:800;margin-top:4px">${esc(money(100,o))}</div></div><p class="note">${t("local_note")}</p><p class="note">${t("version")} ${VER}</p>`}
 function render(){setLang(ST.set.lang);document.title=t("app");const n=$("nav");n.style.display=V.scr==="ob"?"none":"flex";
  $("main").innerHTML=({ob:vOb,home:vHome,trip:vTrip,prem:vPrem,set:vSet}[V.scr]||vHome)();
  n.innerHTML=[["home","🏠","nav1"],["prem","✨","nav2"],["set","⚙️","nav3"]].map(x=>`<button class="${V.scr===x[0]||(x[0]==="home"&&V.scr==="trip")?"on":""}" onclick="go('${x[0]}')"><span>${x[1]}</span>${t(x[2])}</button>`).join("")}
-function boot(){render();fxLoad()}
+function boot(){render();fxLoad();HK.boot.forEach(f=>f())}
