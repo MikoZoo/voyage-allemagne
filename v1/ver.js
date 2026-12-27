@@ -1,1 +1,1 @@
-const VER="0.8.1";
+const VER="0.8.2";
