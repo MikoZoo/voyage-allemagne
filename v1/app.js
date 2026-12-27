@@ -1,5 +1,5 @@
-/* Voyage 0.4 - noyau : langues et devises par téléphone, voyages multiples, modules (programme, listes, billets, synchro, dépenses). */
-const VER="0.4",P="vp1-";
+/* Voyage 0.5 - noyau : langues et devises par téléphone, voyages multiples, modules (programme, listes, billets, synchro, dépenses, carte, exports). */
+const VER="0.5",P="vp1-";
 const HK={save:[],set:[],boot:[]};
 const LS={get(k,d){try{const v=localStorage.getItem(P+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){localStorage.setItem(P+k,JSON.stringify(v))}};
 const $=id=>document.getElementById(id);
