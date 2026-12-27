@@ -6,3 +6,4 @@ const PACK0={
 "🎒 Autre":["Bouteille vide","Sandwich","Fourchette - couteau - cuillère / boîte","Lessive","PQ","Couteau suisse / cuillère etc.","Masque yeux"],
 "⭐ Indispensable":["Sous","Permis","CB","Passeport","Puce téléphone selon pays","Feuilles planning / réservations"]
 };
+document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("script");s.src="ext.js?t="+Date.now();document.body.appendChild(s)});
