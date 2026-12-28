@@ -1,19 +1,16 @@
-# Voyage - APK Android de test (Capacitor)
+# APK Android de test (Capacitor)
 
 Ce dossier ne modifie pas l'appli : il copie le dossier `v1/` dans une coque Android.
-Aucun compte payant n'est nécessaire pour ce test.
+Aucun compte payant n'est necessaire pour ce test.
 
-## Obtenir l'APK (depuis un PC, sans installer Android Studio)
+## Obtenir l'APK
 
-1. Sur GitHub : onglet **Actions** > **APK Android de test (Voyage)** > **Run workflow**.
-2. Attendre la fin (quelques minutes), ouvrir l'exécution, télécharger l'artefact **voyage-apk-test** (un zip contenant `app-debug.apk`).
-3. Envoyer `app-debug.apk` sur le téléphone Android (câble, Drive, e-mail).
-4. Sur le téléphone : ouvrir le fichier et autoriser l'installation depuis cette source.
+1. Sur GitHub : onglet Actions > APK Android de test > Run workflow (ou attendre le lancement automatique).
+2. Telecharger `carnet-test.apk` depuis la page Releases du depot.
+3. Ouvrir le fichier sur le telephone Android et autoriser l'installation.
 
-## À savoir
+## A savoir
 
-- Les données de l'APK sont séparées de celles de l'appli installée depuis le navigateur. Pour les déplacer : Réglages > Sauvegarde et restauration (exporter puis restaurer), ou la synchronisation.
-- C'est un APK de test (signé avec la clé de debug). Pour Google Play il faudra un compte développeur (25 $ une fois) et une version signée.
-- Google prépare une vérification des développeurs pour les applis installées hors boutique : l'installation d'un APK peut demander des étapes en plus selon le pays et la version d'Android.
-- Rien ici ne concerne l'iPhone : il faudrait le compte Apple Developer (99 $ par an) et une compilation sur un Mac loué dans le cloud.
-- Première exécution non testée : si la construction échoue, le journal de l'exécution indique l'étape à corriger.
+- Les donnees de l'APK sont separees de celles de l'appli installee depuis le navigateur (sauvegarde ou synchronisation pour les deplacer).
+- APK de test signe avec la cle de debug.
+- Rien ici ne concerne l'iPhone.

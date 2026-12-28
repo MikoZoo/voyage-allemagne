@@ -1,6 +1,6 @@
 {
-  "name": "Voyage",
-  "short_name": "Voyage",
+  "name": "Carnet",
+  "short_name": "Carnet",
   "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",

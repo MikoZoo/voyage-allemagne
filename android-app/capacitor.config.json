@@ -1,6 +1,6 @@
 {
-  "appId": "fr.mikozoo.voyage",
-  "appName": "Voyage",
+  "appId": "app.carnet.perso",
+  "appName": "Carnet",
   "webDir": "www",
   "server": {
     "androidScheme": "https"

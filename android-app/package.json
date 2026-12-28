@@ -1,8 +1,8 @@
 {
-  "name": "voyage-android",
+  "name": "carnet-android",
   "version": "0.1.0",
   "private": true,
-  "description": "Coque Android (Capacitor) de l'appli Voyage, dossier v1",
+  "description": "Coque Android (Capacitor) du dossier v1",
   "scripts": {
     "prepare-web": "node scripts/prepare-web.mjs"
   },
