@@ -1,4 +1,4 @@
-/* Voyage 0.9.7 - plein écran réel sur téléphone (quelle que soit la taille du texte), pas de déplacement latéral, thème sombre. Chargé après app.css. */
+/* Voyage 0.9.8 - plein écran réel sur téléphone (quelle que soit la taille du texte), pas de déplacement latéral, thème sombre. Chargé après app.css. */
 html,body{overflow:hidden;overscroll-behavior:none}
 #main{overflow-x:hidden}
 @media(max-width:599px){#app{position:fixed;top:0;left:0;right:0;bottom:0;width:auto;max-width:none;height:auto;border-radius:0}}
@@ -32,3 +32,19 @@ html.dark b,html.dark h1,html.dark h2,html.dark h3{color:inherit}
 @media(max-width:599px){html,body{background:#fff}html.dark,html.dark body{background:#0f1a30}}
 .hero{min-height:calc(env(safe-area-inset-top,0px) + 4.6rem)}
 body.kbo #sheet>div{padding-bottom:3.6rem}
+html,body{touch-action:pan-y}
+.chips{touch-action:pan-x pan-y}
+.btn{max-width:100%}
+.btn[onclick^="adOpen"]{width:calc(100% - 1.8rem)!important;margin:.6rem .9rem 0!important}
+.adrow{display:flex;flex-wrap:wrap;gap:.45rem}
+#adsug .adrow,#adsug .lbl{margin-left:.9rem;margin-right:.9rem}
+.adc{display:inline-flex;align-items:center;gap:.3rem;padding:.5rem .85rem;border-radius:99px;border:1.5px solid var(--ln);background:#fff;color:var(--ink);font-size:.98rem;font-family:inherit}
+.adc.on{background:var(--g2);color:#fff;border-color:var(--g2)}
+.adbox{margin:.4rem .9rem;border:1.5px solid var(--ln);border-radius:1rem;background:#fff;padding:.6rem}
+.adbox textarea{display:block;width:100%;min-height:5rem;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font-family:inherit;font-size:max(16px,1rem);margin-top:.3rem}
+html.dark .tmc,html.dark .adc,html.dark .adbox{background:#16213a;color:var(--ink);border-color:#2a3a5c}
+html.dark .adc.on{background:var(--g2);color:#fff;border-color:var(--g2)}
+html.dark .chips button{background:#16213a;border-color:#2a3a5c}
+html.dark .chips button.on{background:var(--g2);border-color:var(--g2)}
+html.dark .ck{background:#16213a;border-color:#475569}
+html.dark .ok .ck{background:#22c55e;border-color:#22c55e}
