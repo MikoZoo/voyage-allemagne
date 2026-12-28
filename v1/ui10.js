@@ -1,8 +1,8 @@
-/* Voyage 0.9.12 - interface épurée : plus de barre du bas. Réglages (⚙️) et « Une phrase » (💬) en haut à droite ; Premium et Aide dans Réglages. */
+/* Voyage 0.9.13 - interface épurée : plus de barre du bas. Réglages (⚙️) et « Une phrase » (💬) en haut à droite ; Premium et Aide dans Réglages. La bande sous l'appli prend la couleur du fond. */
 addStrings({
 fr:{m_prem:"Premium",m_prem_d:"Offres et comparatif",q_top:"Ajouter en une phrase",set_bk:"Retour"},
 en:{m_prem:"Premium",m_prem_d:"Plans and comparison",q_top:"Add in one sentence",set_bk:"Back"}});
-(function(){const s=document.createElement("style");s.textContent="#nav{display:none!important}#main{padding-bottom:calc(1.4rem + env(safe-area-inset-bottom,0px))!important}.hero.two{padding-inline-end:6.2rem!important}";document.head.appendChild(s)})();
+(function(){const s=document.createElement("style");s.textContent="#nav{display:none!important}#main{padding-bottom:calc(1.4rem + env(safe-area-inset-bottom,0px))!important}.hero.two{padding-inline-end:6.2rem!important}html,html body{background:var(--bg)!important}";document.head.appendChild(s)})();
 MENU.splice(MENU.length-1,0,["prem","✨"]);PG.prem=()=>vPrem();
 {const _t=PG.theme;PG.theme=()=>{const h=_t(),k=h.indexOf(`<div class="lbl">${t("nl_t")}</div>`);return k>=0?h.slice(0,k):h}}
 {const _g=go;go=function(s,id){if(s==="set"&&V.scr==="trip"&&V.tid)V.setFrom=V.tid;else if(s!=="set")V.setFrom=null;return _g.apply(this,arguments)}}
