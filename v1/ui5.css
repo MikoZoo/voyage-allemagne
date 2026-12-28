@@ -1,4 +1,4 @@
-/* Voyage 0.9.6 - plein écran réel sur téléphone (quelle que soit la taille du texte), pas de déplacement latéral, thème sombre. Chargé après app.css. */
+/* Voyage 0.9.7 - plein écran réel sur téléphone (quelle que soit la taille du texte), pas de déplacement latéral, thème sombre. Chargé après app.css. */
 html,body{overflow:hidden;overscroll-behavior:none}
 #main{overflow-x:hidden}
 @media(max-width:599px){#app{position:fixed;top:0;left:0;right:0;bottom:0;width:auto;max-width:none;height:auto;border-radius:0}}
@@ -29,3 +29,6 @@ html.dark [style*="background:#f8fafc"],html.dark [style*="background:#f1f5f9"],
 html.dark [style*="background:#f0fdfa"],html.dark [style*="background:#ecfeff"]{background:#0f3a3a!important}
 html.dark [style*="color:#0f172a"],html.dark [style*="color:#111"],html.dark [style*="color:#000"]{color:var(--ink)!important}
 html.dark b,html.dark h1,html.dark h2,html.dark h3{color:inherit}
+@media(max-width:599px){html,body{background:#fff}html.dark,html.dark body{background:#0f1a30}}
+.hero{min-height:calc(env(safe-area-inset-top,0px) + 4.6rem)}
+body.kbo #sheet>div{padding-bottom:3.6rem}
