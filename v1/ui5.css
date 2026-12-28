@@ -1,0 +1,31 @@
+/* Voyage 0.9.6 - plein écran réel sur téléphone (quelle que soit la taille du texte), pas de déplacement latéral, thème sombre. Chargé après app.css. */
+html,body{overflow:hidden;overscroll-behavior:none}
+#main{overflow-x:hidden}
+@media(max-width:599px){#app{position:fixed;top:0;left:0;right:0;bottom:0;width:auto;max-width:none;height:auto;border-radius:0}}
+#sheet>div{touch-action:pan-y;will-change:transform}
+.hsw{touch-action:pan-y}
+html.dark{color-scheme:dark;--bg:#0b1220;--ink:#e5e7eb;--mut:#94a3b8;--ln:#26334d}
+html.dark body{background:#05080f}
+html.dark .card,html.dark .grid div,html.dark .swr,html.dark .plan,html.dark table,html.dark .mrow,html.dark .pi,html.dark #pick .ph,html.dark #pick .ps,html.dark .in,html.dark select.in,html.dark textarea.in{background:#16213a;color:var(--ink);border-color:#2a3a5c}
+html.dark th{background:#1b2a47}
+html.dark td,html.dark th{border-color:#26334d}
+html.dark #nav{background:#0f1a30ee;border-top-color:#26334d}
+html.dark .seg{background:#16213a}
+html.dark .seg button.on{background:#243a63;color:#5eead4}
+html.dark .btn.alt,html.dark .btn.dng{background:#16213a}
+html.dark .btn.alt{color:#5eead4;border-color:#2dd4bf}
+html.dark .chip{background:#134e4a;color:#99f6e4}
+html.dark .chip.b{background:#1e3a8a;color:#bfdbfe}
+html.dark .chip.g{background:#334155;color:#cbd5e1}
+html.dark .plan.on{background:#0f3a3a}
+html.dark #sheet>div::before{background:#475569}
+html.dark .la{color:#5eead4}
+html.dark .in::placeholder{color:#64748b}
+html.dark #nav button{color:#94a3b8}
+html.dark #nav button.on{color:#5eead4}
+html.dark .bar{background:#26334d}
+html.dark [style*="background:#fff"],html.dark [style*="background: #fff"],html.dark [style*="background:white"]{background:#16213a!important;color:var(--ink)}
+html.dark [style*="background:#f8fafc"],html.dark [style*="background:#f1f5f9"],html.dark [style*="background:#e2e8f0"]{background:#1b2a47!important}
+html.dark [style*="background:#f0fdfa"],html.dark [style*="background:#ecfeff"]{background:#0f3a3a!important}
+html.dark [style*="color:#0f172a"],html.dark [style*="color:#111"],html.dark [style*="color:#000"]{color:var(--ink)!important}
+html.dark b,html.dark h1,html.dark h2,html.dark h3{color:inherit}
