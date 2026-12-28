@@ -1,0 +1,8 @@
+{
+  "appId": "fr.mikozoo.voyage",
+  "appName": "Voyage",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

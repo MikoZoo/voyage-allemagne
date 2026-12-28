@@ -1,0 +1,14 @@
+{
+  "name": "voyage-android",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Coque Android (Capacitor) de l'appli Voyage, dossier v1",
+  "scripts": {
+    "prepare-web": "node scripts/prepare-web.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}
