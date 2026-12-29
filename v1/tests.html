@@ -9,13 +9,14 @@
 const RES=[],out=document.getElementById("out"),sum=document.getElementById("sum");
 function add(st,name,msg){RES.push({st,name,msg:msg||""});const d=document.createElement("div");d.className="r "+st;d.innerHTML="<b>"+({ok:"✅",ko:"❌",wa:"⚠️",sk:"⏭"})[st]+" "+name.replace(/</g,"&lt;")+"</b>"+(msg?"<small>"+String(msg).replace(/</g,"&lt;")+"</small>":"");out.appendChild(d)}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function get(u){let last;for(const o of[{cache:"no-store"},{}]){try{const r=await fetch(u,o);if(!r.ok)throw new Error("HTTP "+r.status);return await r.text()}catch(e){last=e}}throw new Error(u+" : "+(last&&last.message||last))}
 async function run(){
  out.innerHTML="";RES.length=0;sum.textContent="";document.getElementById("go").disabled=true;
  const realKeys=()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith("vp1-")).sort().map(k=>k+"="+localStorage.getItem(k).length).join("|")}catch(e){return"?"}},before=realKeys();
  let w,E,errs=[];
  try{
-  const html=await(await fetch("index.html",{cache:"no-store"})).text(),dom=new DOMParser().parseFromString(html,"text/html"),srcs=[...dom.querySelectorAll("script[src]")].map(s=>s.getAttribute("src"));
-  const codes=await Promise.all(srcs.map(s=>fetch(s,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(s+" : "+r.status);return r.text()})));
+  const html=await get("index.html"),dom=new DOMParser().parseFromString(html,"text/html"),srcs=[...dom.querySelectorAll("script[src]")].map(s=>s.getAttribute("src"));
+  const codes=await Promise.all(srcs.map(get));
   const fr=document.createElement("iframe");document.body.appendChild(fr);w=fr.contentWindow;const d=w.document;d.open();d.write("<!doctype html><html><head><meta charset=utf-8></head><body></body></html>");d.close();
   const mem={},fs={getItem:k=>k in mem?mem[k]:null,setItem:(k,v)=>{mem[k]=String(v)},removeItem:k=>{delete mem[k]},clear:()=>{for(const k in mem)delete mem[k]},key:i=>Object.keys(mem)[i]||null,get length(){return Object.keys(mem).length}};
   Object.defineProperty(w,"localStorage",{value:fs,configurable:true});
