@@ -24,7 +24,7 @@ async function mcDraw(){const tk=++MCT,tr=TR(),box=$("dkmap");if(!tr||!box)retur
 for(const k of["plan","today"]){const m=MOD[k],_v=m.view;m.view=tr=>_v(tr)+mcHtml(tr,k==="today"?todayIdx(tr):curDay(tr))}
 /* glisser pour changer de jour */
 const rtl=()=>getComputedStyle(document.documentElement).direction==="rtl";
-function swipeDay(d){const tr=TR();if(!tr)return false;const n=curDay(tr)+d*(rtl()?-1:1);if(n<0||n>=tr.n)return false;V.pd=n;render();const b=document.querySelector(".chips button.on");if(b&&b.scrollIntoView)try{b.scrollIntoView({inline:"center",block:"nearest"})}catch(e){}return true}
+function swipeDay(d){const tr=TR();if(!tr)return false;const n=curDay(tr)+d*(rtl()?-1:1);if(n<0||n>=tr.n)return false;V.pd=n;render();return true}
 let SW=null,DR=null,DRT=0;
 document.addEventListener("touchstart",e=>{SW=null;if(!(V.scr==="trip"&&(V.sub==="plan"||V.sub==="map")))return;if($("sheet").classList.contains("on")||$("app").classList.contains("drwon")||$("pick")||e.touches.length>1)return;const t0=e.touches[0];if(t0.clientX<24)return;if(e.target.closest&&e.target.closest(".chips,#dkmap,#mapbox,input,textarea,select"))return;SW={x:t0.clientX,y:t0.clientY,t:Date.now()}},{passive:true});
 document.addEventListener("touchend",e=>{const s=SW;SW=null;if(!s||(DR&&DR.on)||Date.now()-DRT<450)return;const t1=e.changedTouches[0],dx=t1.clientX-s.x,dy=t1.clientY-s.y;if(Math.abs(dx)>70&&Math.abs(dx)>1.6*Math.abs(dy)&&Date.now()-s.t<800)swipeDay(dx<0?1:-1)},{passive:true});
