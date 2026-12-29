@@ -22,7 +22,7 @@ async function run(){
   Object.defineProperty(w,"localStorage",{value:fs,configurable:true});
   if(w.localStorage!==fs){add("ko","Isolation du stockage","Impossible d'isoler le stockage : tests annulés pour protéger vos données.");return}
   w.fetch=()=>Promise.reject(new Error("réseau coupé (test)"));w.EventSource=function(){throw new Error("réseau coupé (test)")};
-  try{Object.defineProperty(w.navigator,"serviceWorker",{value:undefined,configurable:true})}catch(e){}
+  try{Object.defineProperty(w.navigator,"serviceWorker",{value:{register:()=>Promise.resolve({update(){},addEventListener(){}}),getRegistrations:()=>Promise.resolve([]),addEventListener(){},ready:new Promise(()=>{}),controller:null},configurable:true})}catch(e){}
   w.addEventListener("error",e=>errs.push((e.message||"erreur")+" ("+(e.filename||"").split("/").pop()+":"+e.lineno+")"));
   w.addEventListener("unhandledrejection",e=>{const m=String(e.reason&&e.reason.message||e.reason);if(!/réseau coupé/.test(m))errs.push("promesse rejetée : "+m)});
   dom.querySelectorAll("link[rel=stylesheet]").forEach(l=>{const k=d.createElement("link");k.rel="stylesheet";k.href=new URL(l.getAttribute("href"),location.href).href;d.head.appendChild(k)});
