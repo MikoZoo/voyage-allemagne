@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Autotest Carnet</title>
+<style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:16px;background:#f1f5f9;color:#0f172a;max-width:760px}h1{margin:0 0 6px;font-size:22px}p{color:#475569;font-size:14px}button{border:0;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:700;background:#0e7490;color:#fff;margin:6px 6px 6px 0}button.alt{background:#fff;color:#0e7490;border:1.5px solid #0e7490}#sum{font-size:18px;font-weight:800;margin:12px 0}.r{background:#fff;border-radius:12px;padding:9px 12px;margin:6px 0;font-size:14px;box-shadow:0 1px 5px #0001}.r small{display:block;color:#64748b;white-space:pre-wrap;word-break:break-word;margin-top:3px}.ko{border-left:5px solid #dc2626}.ok{border-left:5px solid #16a34a}.wa{border-left:5px solid #f59e0b}.sk{border-left:5px solid #94a3b8}iframe{position:absolute;left:-9999px;top:0;width:440px;height:800px;border:0}</style></head>
+<body><h1>🧪 Autotest Carnet</h1>
+<p>Cette page lance l'appli dans une zone isolée : stockage factice en mémoire et réseau coupé. Vos voyages, votre synchro et votre base Firebase ne sont jamais touchés. Elle ne remplace pas un essai sur de vrais téléphones.</p>
+<button id="go" onclick="run()">Lancer les tests</button><button class="alt" id="cp" onclick="copyR()" style="display:none">Copier le rapport</button>
+<div id="sum"></div><div id="out"></div>
+<script>
+const RES=[],out=document.getElementById("out"),sum=document.getElementById("sum");
+function add(st,name,msg){RES.push({st,name,msg:msg||""});const d=document.createElement("div");d.className="r "+st;d.innerHTML="<b>"+({ok:"✅",ko:"❌",wa:"⚠️",sk:"⏭"})[st]+" "+name.replace(/</g,"&lt;")+"</b>"+(msg?"<small>"+String(msg).replace(/</g,"&lt;")+"</small>":"");out.appendChild(d)}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function run(){
+ out.innerHTML="";RES.length=0;sum.textContent="";document.getElementById("go").disabled=true;
+ const realKeys=()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith("vp1-")).sort().map(k=>k+"="+localStorage.getItem(k).length).join("|")}catch(e){return"?"}},before=realKeys();
+ let w,E,errs=[];
+ try{
+  const html=await(await fetch("index.html",{cache:"no-store"})).text(),dom=new DOMParser().parseFromString(html,"text/html"),srcs=[...dom.querySelectorAll("script[src]")].map(s=>s.getAttribute("src"));
+  const codes=await Promise.all(srcs.map(s=>fetch(s,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(s+" : "+r.status);return r.text()})));
+  const fr=document.createElement("iframe");document.body.appendChild(fr);w=fr.contentWindow;const d=w.document;d.open();d.write("<!doctype html><html><head><meta charset=utf-8></head><body></body></html>");d.close();
+  const mem={},fs={getItem:k=>k in mem?mem[k]:null,setItem:(k,v)=>{mem[k]=String(v)},removeItem:k=>{delete mem[k]},clear:()=>{for(const k in mem)delete mem[k]},key:i=>Object.keys(mem)[i]||null,get length(){return Object.keys(mem).length}};
+  Object.defineProperty(w,"localStorage",{value:fs,configurable:true});
+  if(w.localStorage!==fs){add("ko","Isolation du stockage","Impossible d'isoler le stockage : tests annulés pour protéger vos données.");return}
+  w.fetch=()=>Promise.reject(new Error("réseau coupé (test)"));w.EventSource=function(){throw new Error("réseau coupé (test)")};
+  try{Object.defineProperty(w.navigator,"serviceWorker",{value:undefined,configurable:true})}catch(e){}
+  w.addEventListener("error",e=>errs.push((e.message||"erreur")+" ("+(e.filename||"").split("/").pop()+":"+e.lineno+")"));
+  w.addEventListener("unhandledrejection",e=>{const m=String(e.reason&&e.reason.message||e.reason);if(!/réseau coupé/.test(m))errs.push("promesse rejetée : "+m)});
+  dom.querySelectorAll("link[rel=stylesheet]").forEach(l=>{const k=d.createElement("link");k.rel="stylesheet";k.href=new URL(l.getAttribute("href"),location.href).href;d.head.appendChild(k)});
+  dom.querySelectorAll("script").forEach(s=>s.remove());d.body.innerHTML=dom.body.innerHTML;
+  srcs.forEach((s,i)=>{const e=d.createElement("script");e.textContent=codes[i]+"\n//# sourceURL="+s;d.body.appendChild(e)});
+  const b=d.createElement("script");b.textContent="boot()";d.body.appendChild(b);
+  E=c=>w.eval(c);await sleep(400);
+ }catch(e){add("ko","Chargement de l'appli",e&&e.message||e);return end(before,realKeys)}
+ const T=async(name,fn)=>{try{const r=await fn();if(r===null)add("sk",name,"fonction absente dans cette version");else if(r&&r.warn)add("wa",name,r.warn);else add("ok",name,r&&r.info)}catch(e){add("ko",name,(e&&e.message)||String(e))}};
+ const has=n=>E("typeof "+n+"!=='undefined'");const ok=(c,m)=>{if(!c)throw new Error(m)};const main=()=>w.document.getElementById("main");
+ await T("Chargement sans erreur",()=>{ok(!errs.length,errs.join("\n"));ok(has("boot")&&has("render")&&has("ST"),"noyau absent");ok(/^\d+\.\d+\.\d+$/.test(E("VER")),"version invalide");return{info:"version "+E("VER")}});
+ await T("Stockage factice utilisé",()=>{ok(w.localStorage.length>=0);E("LS.set('probe',1)");ok(w.localStorage.getItem("vp1-probe")==="1","écriture non interceptée")});
+ await T("Écran d'accueil",()=>{E("ST.ob=1;V.scr='home';render()");ok(main().innerHTML.length>50,"accueil vide")});
+ E(`window.__mk=function(md,people){const tr={id:uid(),name:"Test "+md,cc:"DE",start:ymd(new Date()),n:5,cur:"EUR",people:people,md:md,xo:1,days:[],created:Date.now()};adjust(tr);ST.trips.push(tr);return tr}`);
+ const modes=[["solo",["Anna"]],["joint",["Anna","Léa"]],["split",["Anna","Léa","Tom"]]],ids={};
+ for(const[md,pe]of modes){ids[md]=E(`__mk(${JSON.stringify(md)},${JSON.stringify(pe)}).id`)}
+ await T("Création de 3 voyages (solo, couple, amis)",()=>{ok(E("ST.trips.length")===3,"3 voyages attendus");for(const id of Object.values(ids))ok(E(`ST.trips.find(x=>x.id==='${id}').days.length`)===5,"5 jours attendus")});
+ E(`ST.trips.forEach(tr=>{tr.days.forEach((d,i)=>{d.s=d.s||[];d.s.push({id:uid(),ok:false,time:"09:00",t:"Musée "+i,q:"Berlin",note:""},{id:uid(),ok:i===0,time:"13:00",t:"Repas",q:"",note:""})})})`);
+ const mods=E("Object.keys(MOD)");
+ for(const[md]of modes){for(const k of mods){await T(`Écran « ${k} » · voyage ${md}`,()=>{const n0=errs.length;E(`V.tid='${ids[md]}';V.scr='trip';V.sub='${k}';ST.set.me=ST.set.me||{};render()`);const h=main().innerText||"";ok(main().innerHTML.length>30,"écran vide");ok(!/undefined|NaN|\[object/.test(h),"texte invalide affiché : "+(h.match(/.{0,25}(undefined|NaN|\[object).{0,25}/)||[""])[0]);ok(errs.length===n0,errs.slice(n0).join("\n"))})}}
+ await T("Tuiles des 3 onglets",()=>{for(const sg of[0,1,2]){E(`V.tid='${ids.joint}';V.scr='trip';V.sub=null;V.seg=${sg};render()`);ok(main().querySelectorAll(".grid>div").length>=2,"onglet "+sg+" vide")}});
+ await T("Votes de groupe",()=>{if(!has("pvTog"))return null;const id=ids.split;E(`V.tid='${id}';V.scr='trip';V.sub=null`);if(has("setMe"))E(`setMe('${id}',0)`);ok(E(`myIdx(TR())`)===0,"« C'est moi » non pris en compte");E(`(()=>{const tr=TR();tr.polls=[{id:'p1',ts:1,q:'Resto ?',o:[{id:'a',t:'Pizza'},{id:'b',t:'Sushi'}],v:{},closed:0}]})()`);E(`pvTog('p1','a')`);E(`setMe('${id}',1)`);E(`pvTog('p1','a');pvTog('p1','b')`);ok(E(`JSON.stringify(TR().polls[0].v)`)==='{"0":["a"],"1":["a","b"]}',"votes inattendus : "+E(`JSON.stringify(TR().polls[0].v)`));E(`pvClose('p1')`);const n=E(`TR().days[curDay(TR())].s.length`);E(`pvAdd('p1')`);ok(E(`TR().days[curDay(TR())].s.length`)===n+1,"étape gagnante non ajoutée")});
+ await T("Historique « qui a modifié quoi »",()=>{if(!E("typeof MOD.act!=='undefined'"))return null;const id=ids.split;E(`V.tid='${id}';setMe('${id}',2);save()`);E(`TR().days[1].s.push({id:uid(),ok:false,time:"",t:"Nouveau",q:"",note:""});save()`);const L=E(`JSON.stringify(TR().log||[])`);return/Tom/.test(L)?{info:"entrée enregistrée"}:{warn:"aucune entrée « Tom » après modification : "+L}});
+ await T("Lecture seule",async()=>{if(!has("roExit"))return null;E(`LS.set('ro',1)`);try{const r=await w.fetch("https://x-test.firebaseio.com/r/a.json",{method:"PUT",body:"1"}).then(x=>x,()=>null);ok(r,"écriture Firebase non bloquée");E(`sheet('<input id=zz>')`);ok(!w.document.getElementById("zz"),"formulaire non bloqué")}finally{E(`LS.set('ro',0)`)}return{info:"écritures Firebase et formulaires bloqués"}});
+ await T("Réglages en feuille",async()=>{if(!has("setClose"))return null;E(`V.scr='home';V.sub=null;render()`);E(`go('set')`);await sleep(450);const dc=w.document;ok(dc.getElementById("setw"),"feuille absente");ok(dc.querySelector("#setw #main"),"contenu absent");ok(dc.getElementById("main0"),"page derrière absente");E(`setFull(true)`);ok(dc.getElementById("app").classList.contains("setfull"),"plein écran non appliqué");E(`setFull(false)`);E(`setClose()`);await sleep(450);ok(!dc.getElementById("setw"),"feuille non fermée");ok(dc.getElementById("main")&&!dc.getElementById("main0"),"identifiants non restaurés");ok(E("V.scr")==="home","retour à l'accueil attendu")});
+ await T("Synchro : unités de données",()=>{if(!has("units"))return null;const u=E("units()");const ks=Object.keys(u);ok(ks.length>0,"aucune unité");ks.forEach(k=>{JSON.stringify(u[k]);ok(/^[a-z]_/.test(k),"clé inattendue "+k)});return{info:ks.length+" unités"}});
+ await T("Traductions fr/en cohérentes",()=>{if(!has("I18N"))return null;const a=E("Object.keys(I18N.fr)"),b=new Set(E("Object.keys(I18N.en)")),m=a.filter(k=>!b.has(k)),A=new Set(a),m2=[...b].filter(k=>!A.has(k));return m.length+m2.length?{warn:`manquantes en anglais : ${m.length} ${m.slice(0,12).join(", ")}\nmanquantes en français : ${m2.length} ${m2.slice(0,12).join(", ")}`}:{info:a.length+" textes"}});
+ await T("Aucune erreur pendant les tests",()=>{ok(!errs.length,errs.slice(0,8).join("\n"))});
+ end(before,realKeys);
+}
+function end(before,realKeys){const same=before===realKeys();add(same?"ok":"ko","Vos données réelles intactes",same?"":"le stockage réel a changé pendant le test");const c={ok:0,ko:0,wa:0,sk:0};RES.forEach(r=>c[r.st]++);sum.textContent=(c.ko?"❌ ":"✅ ")+c.ok+" réussis · "+c.ko+" échecs · "+c.wa+" avertissements · "+c.sk+" ignorés";document.getElementById("go").disabled=false;document.getElementById("cp").style.display="inline-block"}
+function copyR(){const t=sum.textContent+"\n"+RES.map(r=>({ok:"OK",ko:"ÉCHEC",wa:"AVERT",sk:"IGNORÉ"})[r.st]+" · "+r.name+(r.msg?" · "+r.msg:"")).join("\n");(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{document.getElementById("cp").textContent="Copié ✓"},()=>prompt("Rapport",t))}
+</script></body></html>
