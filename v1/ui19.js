@@ -1,24 +1,28 @@
-/* 0.9.30 - Réglages en volet latéral : il glisse depuis le bord (côté du ⚙️) et couvre 90 % de la largeur, la page en cours restant visible sur le côté. Toucher la languette du bord ou la glisser vers l'intérieur l'ouvre en plein écran ; la retoucher ou la glisser vers le bord la réduit puis la ferme ; toucher la page derrière, la croix ou Échap ferme. */
-addStrings({fr:{sp_full:"Agrandir les réglages",sp_part:"Réduire les réglages",sp_close:"Fermer les réglages"},en:{sp_full:"Expand settings",sp_part:"Collapse settings",sp_close:"Close settings"}});
+/* 0.9.31 - Menu latéral façon appli : le bouton ☰ (en haut) pousse la page sur le côté et dévoile un menu avec ⚙️ en tête, vos voyages, les rubriques de Réglages, une recherche et un bouton « nouveau voyage ». Chaque choix s'ouvre en pleine page ; le menu ne sert qu'à y accéder. */
+addStrings({fr:{dr_open:"Menu",dr_close:"Fermer le menu",dr_all:"Tous les voyages",dr_new:"Nouveau voyage"},en:{dr_open:"Menu",dr_close:"Close menu",dr_all:"All trips",dr_new:"New trip"}});
 (function(){
-const s=document.createElement("style");s.textContent="#setb{position:absolute;inset:0;background:#0f172a73;z-index:24;opacity:0;transition:opacity .25s}#setb.in{opacity:1}#setw{position:absolute;top:0;bottom:0;inset-inline-end:0;width:90%;z-index:25;background:var(--bg);border-start-start-radius:24px;border-end-start-radius:24px;display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1),width .28s ease,border-radius .28s;box-shadow:-8px 0 30px #0003}html[dir=rtl] #setw:not(.in){transform:translateX(-100%)}#setw.in{transform:none}#setw.full{width:100%;border-radius:0}#setw #main.setp{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}.grab{position:absolute;top:0;bottom:0;inset-inline-start:0;width:24px;border:0;background:none;z-index:3;touch-action:none;cursor:pointer;padding:0}.grab i{position:absolute;top:50%;inset-inline-start:7px;width:5px;height:44px;margin-top:-22px;border-radius:9px;background:#cbd5e1;box-shadow:0 0 0 1px #0002}.setx{position:absolute;top:10px;inset-inline-end:12px;width:34px;height:34px;border:0;border-radius:50%;background:#0f172a40;color:#fff;font-size:15px;z-index:3}";document.head.appendChild(s);
-let LAST=null,PN=null,BD=null,OLD=null,FULL=false,X0=0;
+const s=document.createElement("style");s.textContent="html[dir=rtl]{--sx:-1}#main{transition:transform .3s cubic-bezier(.2,.8,.2,1),border-radius .3s,box-shadow .3s}#app.drwon #main,#app.drwoff #main{position:relative;z-index:2;background:var(--bg);overflow:hidden}#app.drwon #main{transform:translateX(calc(var(--sx,1)*80%));border-start-start-radius:30px;border-end-start-radius:30px;box-shadow:-10px 0 30px #0007;pointer-events:none}#app.drwon #fab{display:none!important}#drb{position:absolute;top:0;bottom:0;inset-inline-end:0;width:20%;z-index:3;display:none}#app.drwon #drb{display:block}#drw{position:absolute;inset:0;z-index:0;display:none;flex-direction:column;background:#0b1220;color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 14px)}#app.drwon #drw,#app.drwoff #drw{display:flex}.dh{display:flex;align-items:center;justify-content:space-between;padding:12px 22px 6px;padding-inline-end:calc(20% + 16px)}.dh b{font-size:28px;font-weight:800}.dg,.df{width:46px;height:46px;border-radius:50%;border:0;background:#1c2438;color:#fff;font-size:20px;flex:none}.df.w{background:#fff;color:#0b1220;font-size:26px}.dl{flex:1;min-height:0;overflow:auto;padding:6px 0 110px;padding-inline-end:20%}.dl h4{margin:20px 22px 6px;font-size:14px;font-weight:600;color:#8b93a7}.dr{display:flex;align-items:center;gap:12px;padding:13px 22px;font-size:17px;cursor:pointer;color:#fff}.dr span{width:26px;text-align:center;flex:none}.dr i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.dr:active{background:#ffffff14}.dr.dm{color:#8b93a7;font-size:15px}.dbar{position:absolute;bottom:0;inset-inline-start:0;inset-inline-end:20%;display:flex;justify-content:space-between;padding:0 22px calc(env(safe-area-inset-bottom,0px) + 24px)}";document.head.appendChild(s);
 const DIR=()=>getComputedStyle(document.documentElement).direction==="rtl"?-1:1;
-function setFull(v){FULL=!!v;if(!PN)return;PN.classList.toggle("full",FULL);$("app").classList.toggle("setfull",FULL);const g=PN.querySelector(".grab");g.setAttribute("aria-label",t(FULL?"sp_part":"sp_full"));g.setAttribute("aria-expanded",FULL?"true":"false")}
-function openPanel(){const app=$("app");OLD=$("main");OLD.id="main0";BD=document.createElement("div");BD.id="setb";BD.onclick=()=>setClose();
- PN=document.createElement("div");PN.id="setw";PN.innerHTML='<button class="grab" type="button"><i></i></button><button class="setx" type="button" aria-label="'+esc(t("sp_close"))+'">✕</button><div id="main" class="setp"></div>';
- app.appendChild(BD);app.appendChild(PN);app.classList.add("seton");
- const g=PN.querySelector(".grab");g.onpointerdown=e=>{X0=e.clientX;try{g.setPointerCapture(e.pointerId)}catch(x){}};g.onpointerup=e=>{const d=(e.clientX-X0)*DIR();if(Math.abs(d)<8)setFull(!FULL);else if(d<0)setFull(true);else if(FULL)setFull(false);else setClose()};
- PN.querySelector(".setx").onclick=()=>setClose();
- setFull(false);const p=PN,b=BD;requestAnimationFrame(()=>requestAnimationFrame(()=>{p.classList.add("in");b.classList.add("in")}))}
-function closePanel(){if(!PN)return;const p=PN,b=BD,m=p.querySelector(".setp");m.id="setmain";if(OLD){OLD.id="main";OLD=null}$("app").classList.remove("seton","setfull");p.classList.remove("in");b.classList.remove("in");PN=null;BD=null;FULL=false;setTimeout(()=>{p.remove();b.remove()},300)}
-function setClose(){if(!PN)return;if(LAST)Object.assign(V,{scr:LAST.scr,tid:LAST.tid,seg:LAST.seg,sub:LAST.sub,pd:LAST.pd});else V.scr="home";render()}
-const _r=render;render=function(){
- if(V.scr==="set"&&!PN&&LAST&&LAST.scr!=="ob")openPanel();
- else if(V.scr!=="set"&&PN)closePanel();
- const x=_r.apply(this,arguments);
- if(V.scr!=="set")LAST={scr:V.scr,tid:V.tid,seg:V.seg,sub:V.sub,pd:V.pd};
- else if(PN)setFull(FULL);
- return x};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&PN&&!$("sheet").classList.contains("on"))setClose()});
-window.setClose=setClose;window.setFull=setFull;LAST={scr:V.scr,tid:V.tid,seg:V.seg,sub:V.sub,pd:V.pd}})();
+let LAST={scr:V.scr,tid:V.tid,seg:V.seg,sub:V.sub,pd:V.pd},TM=0,SX=0;
+const fl=tr=>typeof flagOf==="function"?flagOf(tr.cc):"🧳";
+function build(){const tr=ST.trips.slice().sort((a,b)=>a.start.localeCompare(b.start));
+ return`<div class="dh"><b>${esc(t("app"))}</b><button class="dg" type="button" aria-label="${esc(t("settings"))}" onclick="drawerGo(()=>go('set'))">⚙️</button></div><div class="dl">`+
+ (tr.length?`<h4>${esc(t("mytrips"))}</h4>`+tr.slice(0,8).map(x=>`<div class="dr" onclick="drawerGo(()=>go('trip','${x.id}'))"><span>${fl(x)}</span><i>${esc(x.name)}</i></div>`).join("")+`<div class="dr dm" onclick="drawerGo(()=>go('home'))"><span>›</span><i>${esc(t("dr_all"))}</i></div>`:"")+
+ `<h4>${esc(t("settings"))}</h4>`+MENU.map(m=>`<div class="dr" onclick="drawerPage('${m[0]}')"><span>${m[1]}</span><i>${esc(t("m_"+m[0]))}</i></div>`).join("")+
+ `</div><div class="dbar"><button class="df" type="button" aria-label="${esc(t("st_search"))}" onclick="drawerPage('help')">🔍</button><button class="df w" type="button" aria-label="${esc(t("dr_new"))}" onclick="drawerGo(()=>tripForm())">＋</button></div>`}
+function drawerOpen(){const a=$("app");let w=$("drw");if(!w){w=document.createElement("aside");w.id="drw";const b=document.createElement("div");b.id="drb";b.onclick=drawerClose;a.appendChild(w);a.appendChild(b);
+  w.addEventListener("touchstart",e=>{SX=e.touches[0].clientX},{passive:true});w.addEventListener("touchend",e=>{if((e.changedTouches[0].clientX-SX)*DIR()<-60)drawerClose()},{passive:true})}
+ w.innerHTML=build();clearTimeout(TM);a.classList.remove("drwoff");a.classList.add("drwon")}
+function drawerClose(){const a=$("app");if(!a.classList.contains("drwon"))return;a.classList.remove("drwon");a.classList.add("drwoff");clearTimeout(TM);TM=setTimeout(()=>a.classList.remove("drwoff"),340)}
+function drawerGo(f){drawerClose();f()}
+function drawerPage(k){drawerClose();V.pg=k;V.scr="setpg";V.sub=null;render();$("main").scrollTop=0}
+function pgBack(){Object.assign(V,LAST||{scr:"home"});render();$("main").scrollTop=0}
+function viewPg(){setLang(ST.set.lang);document.title=t("app");const k=V.pg,f=PG[k];
+ $("main").innerHTML=`<div class="hero"><button class="gear" type="button" style="inset-inline-start:14px;inset-inline-end:auto" onclick="pgBack()">‹</button><div class="hl" style="margin-top:34px"><span>${esc(t("app"))}</span></div><h1>${esc(t("m_"+k))}</h1></div>`+(f?f():"")}
+const _r=render;render=function(){if(V.scr==="setpg"){viewPg();return}const x=_r.apply(this,arguments);if(V.scr!=="set")LAST={scr:V.scr,tid:V.tid,seg:V.seg,sub:V.sub,pd:V.pd};return x};
+const _tb=topBtns;topBtns=function(){_tb.apply(this,arguments);const h=document.querySelector("#main .hero");if(!h||V.scr==="ob")return;
+ const b=[...h.querySelectorAll(".gear.tb")].find(x=>/go\('set'\)/.test(x.getAttribute("onclick")||""));
+ if(b){b.textContent="☰";b.setAttribute("onclick","drawerOpen()");b.setAttribute("aria-label",t("dr_open"))}
+ else if(!h.querySelector(".mb"))h.insertAdjacentHTML("afterbegin",`<button class="gear tb mb" type="button" aria-label="${esc(t("dr_open"))}" onclick="drawerOpen()">☰</button>`)};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")drawerClose()});
+Object.assign(window,{drawerOpen,drawerClose,drawerGo,drawerPage,pgBack});topBtns()})();
