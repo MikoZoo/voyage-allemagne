@@ -1,0 +1,26 @@
+/* 0.9.27 - votes de groupe : proposer 2 à 8 idées, chacun coche ses préférées, le gagnant s'ajoute au programme. Voyages couple/famille/amis. */
+addStrings({
+fr:{f_vote:"Votes",v_new:"+ Nouveau vote",v_q:"Question",v_q_ph:"Ex : Quel restaurant samedi ?",v_o:"Choix (un par ligne, de 2 à 8)",v_none:"Aucun vote pour l'instant. Proposez deux ou trois idées : chacun coche ses préférées, le gagnant s'ajoute au programme.",v_open:"En cours",v_closed:"Clôturé",v_close:"Clôturer",v_reopen:"Rouvrir",v_del:"Supprimer",v_req:"Il faut une question et au moins 2 choix différents.",v_win:"Gagnant : {w}",v_tie:"Égalité : {w}",v_add:"➕ Au programme (jour {d})",v_added:"Ajouté au programme",v_who:"Qui êtes-vous ?",v_who_n:"Touchez votre prénom pour voter.",v_del_q:"Supprimer ce vote ?",v_note:"Vote de groupe",v_pc:"{n} sur {m}"},
+en:{f_vote:"Votes",v_new:"+ New vote",v_q:"Question",v_q_ph:"E.g. Which restaurant on Saturday?",v_o:"Choices (one per line, 2 to 8)",v_none:"No votes yet. Suggest two or three ideas: everyone ticks their favourites, the winner goes into the itinerary.",v_open:"Open",v_closed:"Closed",v_close:"Close",v_reopen:"Reopen",v_del:"Delete",v_req:"A question and at least 2 different choices are needed.",v_win:"Winner: {w}",v_tie:"Tie: {w}",v_add:"➕ Add to itinerary (day {d})",v_added:"Added to the itinerary",v_who:"Who are you?",v_who_n:"Tap your first name to vote.",v_del_q:"Delete this vote?",v_note:"Group vote",v_pc:"{n} of {m}"}});
+(function(){
+const RO=()=>LS.get("ro",0),P=tr=>tr.polls||(tr.polls=[]),fa=tr=>(tr.md||"joint")!=="solo"&&tr.people.length>1;
+function tally(p){const c={};p.o.forEach(o=>c[o.id]=[]);Object.keys(p.v||{}).forEach(j=>(p.v[j]||[]).forEach(id=>{if(c[id])c[id].push(+j)}));return c}
+function best(p){const c=tally(p);let m=0;p.o.forEach(o=>{m=Math.max(m,c[o.id].length)});return m?p.o.filter(o=>c[o.id].length===m):[]}
+function vPolls(tr){const me=myIdx(tr);
+ if(me==null)return`<div class="card"><b>${t("v_who")}</b><p class="note" style="text-align:start">${t("v_who_n")}</p>${tr.people.map((n,j)=>`<button class="btn alt keep" onclick="setMe('${tr.id}',${j})">${esc(n)}</button>`).join("")}</div>`;
+ const L=P(tr).slice().sort((a,b)=>b.ts-a.ts);
+ return`<button class="btn" onclick="pvForm()">${t("v_new")}</button>`+(L.length?L.map(p=>{const c=tally(p),bs=best(p),m=tr.people.length;
+  return`<div class="card"><div class="lh"><b>${esc(p.q)}</b><span class="chip ${p.closed?"g":""}">${t(p.closed?"v_closed":"v_open")}</span></div>`+
+  p.o.map(o=>{const vs=c[o.id],mine=vs.includes(me),win=p.closed&&bs.includes(o);
+   return`<div class="st" onclick="pvTog('${p.id}','${o.id}')"><button class="ck" style="${mine?"background:#22c55e;border-color:#22c55e":""}">${mine?"✓":""}</button><div class="sx"><b>${win?"🏆 ":""}${esc(o.t)}</b><small>${t("v_pc",{n:vs.length,m})}${vs.length?" · "+vs.map(j=>esc(tr.people[j]||"?")).join(", "):""}</small>${bar(m?vs.length/m*100:0)}</div></div>`}).join("")+
+  (p.closed&&bs.length?`<p style="margin:8px 0 0;font-weight:700">${t(bs.length>1?"v_tie":"v_win",{w:esc(bs.map(o=>o.t).join(" / "))})}</p>${bs.length===1?`<button class="btn alt" onclick="pvAdd('${p.id}')">${t("v_add",{d:curDay(tr)+1})}</button>`:""}`:"")+
+  `<div class="lh" style="margin-top:8px"><button class="la" style="margin:0" onclick="pvClose('${p.id}')">${t(p.closed?"v_reopen":"v_close")}</button><button class="la" style="margin:0" onclick="pvDel('${p.id}')">${t("v_del")}</button></div></div>`}).join(""):`<p class="note">${t("v_none")}</p>`)}
+function pvForm(){sheet(`<h3>${t("v_new").replace(/^\+\s*/,"")}</h3><label class="lbl">${t("v_q")}</label><input class="in" id="pq" placeholder="${esc(t("v_q_ph"))}"><label class="lbl">${t("v_o")}</label><textarea class="in" id="po" style="min-height:120px"></textarea><p class="note" id="perr" style="color:#dc2626"></p><button class="btn" onclick="pvSave()">${t("save")}</button><button class="btn alt" onclick="closeSheet()">${t("cancel")}</button>`)}
+function pvSave(){const tr=TR(),q=$("pq").value.trim(),seen=new Set(),o=[];$("po").value.split("\n").map(x=>x.trim()).filter(Boolean).forEach(x=>{if(!seen.has(nz(x))&&o.length<8){seen.add(nz(x));o.push({id:uid(),t:x})}});
+ if(!q||o.length<2){$("perr").textContent=t("v_req");return}P(tr).push({id:uid(),ts:Date.now(),q,o,v:{},closed:0});closeSheet();persist()}
+function pvTog(pid,oid){if(RO()){toast(t("ro_blocked"));return}const tr=TR(),me=myIdx(tr),p=P(tr).find(x=>x.id===pid);if(!p||p.closed||me==null)return;p.v=p.v||{};const s=new Set(p.v[me]||[]);if(s.has(oid))s.delete(oid);else s.add(oid);p.v[me]=[...s];persist()}
+function pvClose(pid){if(RO())return;const p=P(TR()).find(x=>x.id===pid);if(p){p.closed=p.closed?0:1;persist()}}
+function pvDel(pid){if(RO())return;if(!confirm(t("v_del_q")))return;const tr=TR();tr.polls=P(tr).filter(x=>x.id!==pid);persist()}
+function pvAdd(pid){if(RO())return;const tr=TR(),p=P(tr).find(x=>x.id===pid),b=p&&best(p);if(!b||b.length!==1)return;const d=tr.days[curDay(tr)];d.s=d.s||[];d.s.push({id:uid(),ok:false,time:"",t:b[0].t,q:"",note:t("v_note")+" : "+p.q});save();toast(t("v_added"))}
+MOD.vote={name:"f_vote",view:vPolls};[0,1,2].forEach(i=>FEAT[i].push(["🗳","f_vote","0.9.27","vote",fa]));if(typeof FSEG!=="undefined")FSEG.vote=0;
+Object.assign(window,{pvForm,pvSave,pvTog,pvClose,pvDel,pvAdd})})();
