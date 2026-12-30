@@ -1,4 +1,4 @@
-/* 0.9.53 - + correctifs formulaires et listes de choix (bas du fichier). 0.9.48 - Jours en « pages » : le doigt fait glisser la journée avec la suivante ou la précédente visible à côté ; boutons de jours : même glissement, plus rapide. 0.9.46 - Correction : le sens « jour précédent » reprenait le nom d'un style existant (rangée de réglage) et affichait un écran déformé 0,2 s ; les styles ont maintenant des noms uniques. 0.9.41 - Programme : la bande des jours reste centrée sur le jour choisi (glisser, touche, ou autre action) et le contenu glisse du côté du changement de jour. */
+/* 0.9.54 - + retour à « Seul(e) » possible (bas du fichier). 0.9.53 - + correctifs formulaires et listes de choix (bas du fichier). 0.9.48 - Jours en « pages » : le doigt fait glisser la journée avec la suivante ou la précédente visible à côté ; boutons de jours : même glissement, plus rapide. 0.9.46 - Correction : le sens « jour précédent » reprenait le nom d'un style existant (rangée de réglage) et affichait un écran déformé 0,2 s ; les styles ont maintenant des noms uniques. 0.9.41 - Programme : la bande des jours reste centrée sur le jour choisi (glisser, touche, ou autre action) et le contenu glisse du côté du changement de jour. */
 (function(){let L={t:null,p:null},T=0;
 function centre(){const c=document.querySelector("#main .chips"),b=c&&c.querySelector("button.on");if(!c||!b)return;const cr=c.getBoundingClientRect(),br=b.getBoundingClientRect();c.scrollLeft+=(br.left+br.width/2)-(cr.left+cr.width/2)}
 function slide(c){const m=$("main");m.classList.remove("dayswl","dayswr");void m.offsetWidth;m.classList.add(c);clearTimeout(T);T=setTimeout(()=>m.classList.remove(c),340)}
@@ -40,3 +40,10 @@ document.addEventListener("touchend",e=>{const q=T;T=null;if(!q||!e.changedTouch
 const coarse=()=>window.matchMedia&&matchMedia("(pointer:coarse)").matches;
 new MutationObserver(()=>{const p=document.getElementById("pick");if(p&&!p.dataset.nf){p.dataset.nf=1;if(coarse()){setTimeout(()=>{const i=document.getElementById("pks")||document.getElementById("cpq");if(i&&document.activeElement===i)i.blur();document.body.classList.remove("kb")},0)}}}).observe(document.getElementById("app")||document.body,{childList:true});
 })();
+
+/* 0.9.54 - Nouveau voyage : on peut repasser à « Seul(e) » après avoir choisi couple, famille ou amis (les lignes de voyageurs ajoutées en trop sont retirées, avec confirmation si des prénoms y sont saisis). */
+addStrings({fr:{tk_rm:"Passer en « Seul(e) » retire les autres voyageurs saisis. Continuer ?"},en:{tk_rm:"Switching to “Solo” removes the other travellers you typed. Continue?"}});
+(function(){const _tk=window.tfKind;if(typeof _tk!=="function")return;
+window.tfKind=function(k){if(k==="solo"){const ws=[...document.querySelectorAll(".tfw")],ex=ws.slice(1).filter(w=>w.dataset.i===""||w.dataset.i==null);
+ if(ex.some(w=>((w.querySelector(".tfp")||{}).value||"").trim())&&!confirm(t("tk_rm")))return;ex.forEach(w=>w.remove())}
+ return _tk.apply(this,arguments)}})();
