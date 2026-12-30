@@ -1,4 +1,4 @@
-/* 0.9.55 - + message d'erreur au choix du pays (bas du fichier). 0.9.54 - + retour à « Seul(e) » possible (bas du fichier). 0.9.53 - + correctifs formulaires et listes de choix (bas du fichier). 0.9.48 - Jours en « pages » : le doigt fait glisser la journée avec la suivante ou la précédente visible à côté ; boutons de jours : même glissement, plus rapide. 0.9.46 - Correction : le sens « jour précédent » reprenait le nom d'un style existant (rangée de réglage) et affichait un écran déformé 0,2 s ; les styles ont maintenant des noms uniques. 0.9.41 - Programme : la bande des jours reste centrée sur le jour choisi (glisser, touche, ou autre action) et le contenu glisse du côté du changement de jour. */
+/* 0.9.56 - + lieu de l'erreur au choix du pays. 0.9.55 - + message d'erreur au choix du pays (bas du fichier). 0.9.54 - + retour à « Seul(e) » possible (bas du fichier). 0.9.53 - + correctifs formulaires et listes de choix (bas du fichier). 0.9.48 - Jours en « pages » : le doigt fait glisser la journée avec la suivante ou la précédente visible à côté ; boutons de jours : même glissement, plus rapide. 0.9.46 - Correction : le sens « jour précédent » reprenait le nom d'un style existant (rangée de réglage) et affichait un écran déformé 0,2 s ; les styles ont maintenant des noms uniques. 0.9.41 - Programme : la bande des jours reste centrée sur le jour choisi (glisser, touche, ou autre action) et le contenu glisse du côté du changement de jour. */
 (function(){let L={t:null,p:null},T=0;
 function centre(){const c=document.querySelector("#main .chips"),b=c&&c.querySelector("button.on");if(!c||!b)return;const cr=c.getBoundingClientRect(),br=b.getBoundingClientRect();c.scrollLeft+=(br.left+br.width/2)-(cr.left+cr.width/2)}
 function slide(c){const m=$("main");m.classList.remove("dayswl","dayswr");void m.offsetWidth;m.classList.add(c);clearTimeout(T);T=setTimeout(()=>m.classList.remove(c),340)}
@@ -48,9 +48,10 @@ window.tfKind=function(k){if(k==="solo"){const ws=[...document.querySelectorAll(
  if(ex.some(w=>((w.querySelector(".tfp")||{}).value||"").trim())&&!confirm(t("tk_rm")))return;ex.forEach(w=>w.remove())}
  return _tk.apply(this,arguments)}})();
 
-/* 0.9.55 - Choix du pays : si le choix échoue, un message rouge affiche la cause au lieu de ne rien faire. */
+/* 0.9.56 - Choix du pays : le message d'erreur indique aussi l'endroit du problème (fichier et ligne). */
 (function(){const _ps=window.pkSel;if(typeof _ps!=="function")return;
-let last="";const show=m=>{if(m===last)return;last=m;setTimeout(()=>{last=""},3000);try{toast(m)}catch(e){}};
-window.pkSel=function(i){const h=document.querySelector("#pick .ph b"),isC=!!h&&h.textContent===t("country");let r;try{r=_ps.apply(this,arguments)}catch(e){show("⚠ "+(e&&e.message||e));return}
+let last="";const show=m=>{if(m===last)return;last=m;setTimeout(()=>{last=""},4000);try{toast(m)}catch(e){}};
+const where=e=>String((e&&e.stack)||"").split("\n").slice(0,3).map(x=>x.replace(/https?:\/\/[^\/]+\/[^\s]*\//,"")).join(" | ").slice(0,220);
+window.pkSel=function(i){const h=document.querySelector("#pick .ph b"),isC=!!h&&h.textContent===t("country");let r;try{r=_ps.apply(this,arguments)}catch(e){show("⚠ "+(e&&e.message||e)+" ["+where(e)+"]");return}
  if(isC){const f=document.getElementById("f2");if(f&&!f.value)show("⚠ Pays non enregistré")}return r};
-window.addEventListener("error",ev=>{const s=document.getElementById("sheet");if(document.getElementById("pick")||(s&&s.classList.contains("on")))show("⚠ "+(ev.message||"erreur"))})})();
+window.addEventListener("error",ev=>{const s=document.getElementById("sheet");if(document.getElementById("pick")||(s&&s.classList.contains("on")))show("⚠ "+(ev.message||"erreur")+" ["+String(ev.filename||"").split("/").pop()+":"+ev.lineno+":"+ev.colno+"]")})})();
