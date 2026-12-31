@@ -1,0 +1,53 @@
+/* 0.9.63 - Dépenses : écran refait (total et budget, qui doit quoi, recherche, dépenses regroupées par jour avec équivalent dans votre devise) ; ajout en quelques touches : montant, description, catégorie en icônes, « payé par / pour » résumé sur une ligne (réglages détaillés à la demande), « Plus d'options » pour le jour et la note. */
+addStrings({fr:{ex_add:"+ Ajouter une dépense",ex_none:"Aucune dépense pour l'instant.",ex_none2:"Ajoutez la première : un montant, une description, c'est tout.",ex_srch:"Rechercher (nom, montant, personne…)",ex_more:"Plus d'options",ex_edit:"modifier",ex_all:"tous",ex_for:"pour",ex_multi:"plusieurs payeurs",ex_who:"👤 Qui êtes-vous ?",ex_csv:"⬇️ Exporter (CSV)",ex_desc:"Description (ex : dîner à Munich)",ex_amt:"Montant",ex_ppl:"👥 {p}"},en:{ex_add:"+ Add an expense",ex_none:"No expenses yet.",ex_none2:"Add the first one: an amount and a description, that's all.",ex_srch:"Search (name, amount, person…)",ex_more:"More options",ex_edit:"edit",ex_all:"everyone",ex_for:"for",ex_multi:"several payers",ex_who:"👤 Who are you?",ex_csv:"⬇️ Export (CSV)",ex_desc:"Description (e.g. dinner in Munich)",ex_amt:"Amount",ex_ppl:"👥 {p}"}});
+(function(){
+const grp=tr=>(tr.md||"joint")!=="solo"&&tr.people.length>1,K=(tr,e)=>!e.rb&&(splitMode(tr)||e.pp)||e.rb,num=v=>{const x=parseFloat(String(v==null?"":v).replace(",","."));return x>0?x:0};
+function share(tr){const n=tr.people.length,net=Array(n).fill(0),paid=Array(n).fill(0),part=Array(n).fill(0),ks=o=>o&&Object.keys(o).length?Object.keys(o).map(Number).filter(j=>j>=0&&j<n):[];
+ exL(tr).forEach(e=>{if(!K(tr,e))return;const v=cv(e.a,e.c,tr.cur);if(v==null)return;const f=v/e.a,pk=ks(e.pa),sk=ks(e.sh);
+  if(pk.length)pk.forEach(j=>{const x=e.pa[j]*f;net[j]+=x;if(!e.rb)paid[j]+=x});else{const w=Number.isInteger(e.w)&&e.w<n?e.w:0;net[w]+=v;if(!e.rb)paid[w]+=v}
+  if(sk.length)sk.forEach(j=>{const x=e.sh[j]*f;net[j]-=x;if(!e.rb)part[j]+=x});else{const sp=(e.sp&&e.sp.length?e.sp:[...Array(n).keys()]).filter(j=>j<n);sp.forEach(j=>{net[j]-=v/sp.length;if(!e.rb)part[j]+=v/sp.length})}});return{net,paid,part}}
+function balance(tr,me){const st=settle(tr),s=share(tr);let h=`<div class="card"><b>${t("bl_t")}</b>`;
+ if(!st.length)h+=`<p class="note" style="text-align:start;margin:6px 0 0">${t("bl_even")}</p>`;
+ else h+=st.map(x=>{const a=`<b>${esc(money(x.a,tr.cur))}</b>`,L=x.f===me?t("bl_you_owe",{x:a,b:esc(tr.people[x.to])}):x.to===me?t("bl_owes_you",{a:esc(tr.people[x.f]),x:a}):t("e_owes",{a:esc(tr.people[x.f]),x:a,b:esc(tr.people[x.to])});
+  return`<div class="lh" style="margin-top:8px;gap:8px"><span>${L}</span><button class="la" style="margin:0;flex:none" onclick="rbAdd(${x.f},${x.to},${Math.round(x.a*100)/100})">✓ ${t("bl_paid")}</button></div>`}).join("");
+ if(me!=null&&s.paid[me]>0)h+=`<small style="display:block;margin-top:8px;color:var(--mut)">${t("bl_mine",{p:esc(money(s.paid[me],tr.cur)),s:esc(money(s.part[me],tr.cur))})}</small>`;return h+"</div>"}
+function row(tr,e,g){const sp=`<div class="card trip exr" data-s="`;
+ if(e.rb){const s=nz([t("rb_t"),tr.people[e.w],tr.people[(e.sp||[])[0]],e.a].join(" "));return`${sp}${esc(s)}" onclick="rbDel('${e.id}')"><div class="em">💸</div><div class="tx"><b>${esc(tr.people[e.w]||"?")} → ${esc(tr.people[(e.sp||[])[0]]||"?")}</b><small>${t("rb_t")}</small></div><div class="exa"><b>${esc(money(e.a,e.c))}</b></div></div>`}
+ const np=e.pa?Object.keys(e.pa).length:0,pn=tr.people[np?Object.keys(e.pa)[0]:e.w]||"?",who=g&&(splitMode(tr)||e.pp)?" · "+(np>1?t("x_by_n",{n:np}):t("e_by",{a:esc(pn)}))+" · "+(e.sh&&Object.keys(e.sh).length?t("x_unq"):e.sp&&e.sp.length?t("e_for",{n:e.sp.length}):t("e_for_all")):"";
+ const q=e.c!==tr.cur?cv(e.a,e.c,tr.cur):null,s=nz([e.t,e.note,t("c_"+e.cat),g?pn:"",e.a,e.c].join(" "));
+ const sub=[e.note?esc(e.note):"",who?who.replace(/^ · /,""):""].filter(Boolean).join(" · ");
+ return`${sp}${esc(s)}" onclick="exForm('${e.id}')"><div class="em">${catI(e.cat)}</div><div class="tx"><b>${esc(e.t)}</b><small>${sub}</small></div><div class="exa"><b>${esc(money(e.a,e.c))}</b>${q!=null?`<small>≈ ${esc(money(q,tr.cur))}</small>`:""}</div></div>`}
+function view(tr){const g=grp(tr),me=myIdx(tr),b=exBase(tr),all=exL(tr),l=all.slice().sort((x,y)=>y.d-x.d||(y.ts||0)-(x.ts||0));let h="";
+ if(g)h+=`<div class="card tap" onclick="pplForm()"><small>${esc(t("ex_ppl",{p:tr.people.join(" · ")}))}${me!=null&&tr.people[me]?" · "+esc(t("pp_you"))+" : "+esc(tr.people[me]):""} ✎</small></div>`+(me==null?`<div class="whoami" onclick="whoOpen()"><b>${esc(t("ex_who"))}</b></div>`:"");
+ h+=sumCard(tr,b);
+ const td=status(tr).k===""?todayIdx(tr):-1;if(td>=0&&b.bd[td])h+=`<p class="note">${t("e_today")} : ${esc(money(b.bd[td],tr.cur))}</p>`;
+ if(g)h+=balance(tr,me);
+ h+=`<button class="btn" onclick="exForm()">${t("ex_add")}</button>`;
+ if(!l.length)return h+`<p class="note"><b>${t("ex_none")}</b><br>${t("ex_none2")}</p><div class="exfoot"><button class="btn alt" onclick="cvOpen()">${t("cx_conv")}</button></div>`;
+ if(l.length>=6)h+=`<input class="in exq" id="exq" type="search" placeholder="${esc(t("ex_srch"))}" oninput="exFilter()">`;
+ let d=null;l.forEach(e=>{if(e.d!==d){if(d!==null)h+="</div>";d=e.d;h+=`<div class="exg"><div class="exdh"><span>J${e.d+1} · ${esc(dfmt(dayDate(tr,e.d),{weekday:"short",day:"numeric",month:"short"}))}</span><small>${b.bd[e.d]?esc(money(b.bd[e.d],tr.cur)):""}</small></div>`}h+=row(tr,e,g)});h+="</div>";
+ return h+`<div class="exfoot"><button class="btn alt" onclick="exCsv()">${t("ex_csv")}</button><button class="btn alt" onclick="cvOpen()">${t("cx_conv")}</button></div>`}
+MOD.exp.view=view;
+function exFilter(){const q=nz((($("exq")||{}).value||"").trim());document.querySelectorAll("#main .exr").forEach(r=>{r.style.display=!q||r.dataset.s.indexOf(q)>=0?"":"none"});document.querySelectorAll("#main .exg").forEach(p=>{p.style.display=[...p.querySelectorAll(".exr")].some(r=>r.style.display!=="none")?"":"none"})}
+function exTidy(id){const a=$("ee2"),tt=$("ee1"),cc=$("ee3"),dd=$("ee4"),kk=$("ee5"),nn=$("ee7");if(!a||!tt||!cc||!dd||!kk||!nn||$("exw"))return;
+ const tr=TR(),g=grp(tr),e=id?exL(tr).find(x=>x.id===id):null,me=myIdx(tr),lab=el=>{const p=el.previousElementSibling;return p&&p.classList.contains("lbl")?p:null};
+ const La=lab(a),Lt=lab(tt),Lc=lab(cc),Ld=lab(dd),Lk=lab(kk),Ln=lab(nn),pbox=document.querySelector(".eepr"),pb=pbox&&pbox.closest(".tmw"),Lp=pb&&lab(pb);
+ let gn=[];if(g&&Lp){let n=Lp;while(n&&n!==Ld){gn.push(n);n=n.nextElementSibling}}
+ const w=document.createElement("div");w.id="exw";
+ [La,Lt,Lc,Lk].forEach(x=>{if(x)x.style.display="none"});a.classList.add("exbig");a.placeholder=t("ex_amt");tt.placeholder=t("ex_desc");
+  w.append(a);["excb","excalc"].forEach(i=>{const x=$(i);if(x)w.append(x)});w.append(cc);["exchips","excv"].forEach(i=>{const x=$(i);if(x)w.append(x)});w.append(tt);
+ const cb=document.createElement("div");cb.className="excats";const draw=()=>{cb.innerHTML=[...kk.options].map(o=>{const p=o.text.split(" ");return`<button type="button" class="excat${o.value===kk.value?" on":""}" data-v="${esc(o.value)}"><span>${esc(p[0])}</span><small>${esc(p.slice(1).join(" "))}</small></button>`}).join("")};
+ cb.addEventListener("click",ev=>{const b=ev.target.closest(".excat");if(!b)return;kk.value=b.dataset.v;draw()});draw();new MutationObserver(draw).observe(kk,{childList:true,subtree:true,attributes:true});w.append(cb);["ucbtn","ucbox"].forEach(i=>{const x=$(i);if(x)w.append(x)});
+ if(gn.length){const sum=document.createElement("button");sum.type="button";sum.className="exsum";const box=document.createElement("div");box.id="exwho";gn.forEach(n=>box.appendChild(n));
+  const upd=()=>{const P=tr.people,r=document.querySelector(".eepr:checked"),mu=[...document.querySelectorAll(".epa")].filter(i=>num(i.value)>0).length,us=[...document.querySelectorAll(".esh")].some(i=>num(i.value)>0),sp=[...document.querySelectorAll(".esp")].filter(x=>x.checked).map(x=>+x.value),pj=r?+r.value:0,
+   by=mu>1?t("ex_multi"):(P[pj]||"?")+(pj===me?" ("+t("pp_you")+")":""),fo=us?t("x_unq"):sp.length===P.length?t("ex_all"):sp.length<=3?sp.map(j=>P[j]||"?").join(", "):sp.length+"/"+P.length;
+   sum.innerHTML=`👤 ${esc(t("e_paid"))} <b>${esc(by)}</b> · ${esc(t("ex_for"))} <b>${esc(fo)}</b> <u>${esc(t("ex_edit"))}</u>`};
+  box.addEventListener("input",upd);box.addEventListener("change",upd);
+  const custom=!!(e&&((e.pa&&Object.keys(e.pa).length)||(e.sh&&Object.keys(e.sh).length)));box.hidden=!(me==null||custom);sum.addEventListener("click",()=>{box.hidden=!box.hidden});w.append(sum,box)}
+ const more=document.createElement("details");more.className="card exmore";more.innerHTML=`<summary>${esc(t("ex_more"))}</summary>`;[Ld,dd,Ln,nn].forEach(x=>{if(x)more.append(x)});more.open=!!(e&&e.note);w.append(more);
+ (document.getElementById("curl")||document.querySelector("#sheet h3")).after(w);if(gn.length&&w.querySelector(".exsum"))w.querySelector("#exwho").dispatchEvent(new Event("change"));
+ tt.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();exSave(id||"")}});a.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();tt.focus()}});
+ if(!id)setTimeout(()=>{try{a.focus()}catch(x){}},60)}
+const _e=exForm;exForm=function(id){const r=_e.apply(this,arguments);try{exTidy(id)}catch(x){}return r};
+{const s=document.createElement("style");s.textContent=".exdh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 18px 2px;font-size:13px;color:var(--mut);font-weight:700}.exr .exa{text-align:end;font-weight:700;font-size:14px;max-width:46%}.exa small{display:block;font-weight:400;color:var(--mut);font-size:11px}.exq{margin:10px 16px 0;width:calc(100% - 2rem);box-sizing:border-box}.exfoot{display:flex;gap:8px;margin:14px 16px}.exfoot .btn{flex:1;margin:0}.exbig{font-size:2rem!important;font-weight:800;text-align:center;padding:.7rem!important}.exsum{display:block;width:calc(100% - 2rem);margin:.6rem 1rem;padding:.8rem 1rem;border-radius:14px;border:1px solid var(--ln);background:transparent;color:inherit;text-align:start;font:inherit;font-size:14px}.exsum u{color:var(--g2);margin-inline-start:6px;white-space:nowrap}.excats{display:flex;gap:6px;overflow-x:auto;padding:6px 16px;scrollbar-width:none}.excats::-webkit-scrollbar{display:none}.excat{flex:none;min-width:64px;border:2px solid transparent;border-radius:14px;background:var(--ln);padding:6px 8px;text-align:center;color:inherit;font:inherit}.excat span{display:block;font-size:22px}.excat small{font-size:10px;display:block;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.excat.on{border-color:var(--g2)}.exmore{margin:6px 16px}#exwho[hidden]{display:none}";document.head.appendChild(s)}
+window.exFilter=exFilter})();
