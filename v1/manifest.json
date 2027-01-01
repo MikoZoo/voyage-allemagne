@@ -1,6 +1,6 @@
 {
-  "name": "Carnet",
-  "short_name": "Carnet",
+  "name": "Travel : All Inclusive",
+  "short_name": "Travel",
   "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",
